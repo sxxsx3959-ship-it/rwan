@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   Heart,
@@ -9,418 +9,93 @@ import {
   X,
   Smartphone,
   Headphones,
-  Cpu,
   Wrench,
   ChevronRight,
+  ChevronLeft,
   Shield,
   Star,
-  Phone,
+  Globe,
   MapPin,
   Clock,
-  ThumbsUp,
-  Lock
+  Lock,
+  Zap,
+  Cable,
+  Eye,
+  BadgeCheck,
+  Sparkles,
+  MessageCircle
 } from "lucide-react";
 import CartDrawer from "@/components/CartDrawer";
 import RepairModal from "@/components/RepairModal";
 import CheckoutModal from "@/components/CheckoutModal";
 import WishlistDrawer from "@/components/WishlistDrawer";
+import PromoCarousel from "@/components/PromoCarousel";
 import Link from "next/link";
-import { useApp, Product, CartItem } from "@/context/AppContext";
+import { useApp, Product } from "@/context/AppContext";
+import { matchProduct } from "@/lib/search";
 
-// 15+ Premium CSS Mockups & Custom Image Component
-function ProductMockup({ image, name, sizeClass = "w-24 aspect-[9/18]" }: { image: string; name: string; sizeClass?: string }) {
-  if (image === "iphone") {
-    return (
-      <div className={`${sizeClass} bg-slate-800 rounded-3xl p-1 shadow-lg border-2 border-slate-600 flex flex-col relative group-hover:scale-105 transition-transform duration-300`}>
-        <div className="absolute top-2 right-2 w-7 h-7 bg-slate-700/80 rounded-lg p-0.5 grid grid-cols-2 gap-0.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-slate-950 border border-slate-500"></div>
-          <div className="w-2.5 h-2.5 rounded-full bg-slate-950 border border-slate-500"></div>
-          <div className="col-span-2 mx-auto w-2 h-2 rounded-full bg-slate-950 border border-slate-500"></div>
-        </div>
-        <div className="flex-1 bg-slate-900 rounded-[22px] flex items-center justify-center relative overflow-hidden border border-slate-950/20">
-          <div className="absolute top-1 w-6 h-1.5 bg-black rounded-full"></div>
-          <span className="text-[7px] text-[#38BDF8] font-bold">15 Pro</span>
-        </div>
-      </div>
-    );
+import ProductMockup from "@/components/ProductMockup";
+import MarqueeTicker from "@/components/MarqueeTicker";
+import FlashSaleBanner from "@/components/FlashSaleBanner";
+import BundlesSection from "@/components/BundlesSection";
+import PromoPopUp from "@/components/PromoPopUp";
+import PremiumShowcaseSection from "@/components/PremiumShowcaseSection";
+import GalleryShowcase from "@/components/GalleryShowcase";
+import PartnerSiteButton from "@/components/PartnerSiteButton";
+import BackToTop from "@/components/BackToTop";
+import SplashLoader from "@/components/SplashLoader";
+import ProductSkeleton from "@/components/ProductSkeleton";
+import RepairPortalBanner from "@/components/RepairPortalBanner";
+import ProductFocusModal from "@/components/ProductFocusModal";
+
+const getProductHighlights = (product: Product) => {
+  if (product.image.startsWith("charger-")) {
+    return ["شحن سريع", "USB-C", "حماية ذكية"];
   }
-  if (image === "samsung") {
-    return (
-      <div className={`${sizeClass} bg-slate-900 rounded-xl p-1 shadow-lg border-2 border-slate-700 flex flex-col relative group-hover:scale-105 transition-transform duration-300`}>
-        <div className="absolute top-2 right-2 flex flex-col gap-1">
-          <div className="w-2 h-2 rounded-full bg-slate-950 border border-slate-500"></div>
-          <div className="w-2 h-2 rounded-full bg-slate-950 border border-slate-500"></div>
-          <div className="w-2 h-2 rounded-full bg-slate-950 border border-slate-500"></div>
-        </div>
-        <div className="flex-1 bg-slate-950 rounded-lg flex items-center justify-center relative overflow-hidden border border-slate-900">
-          <div className="absolute top-0.5 w-1 h-1 rounded-full bg-black"></div>
-          <span className="text-[7px] text-amber-500 font-bold">Galaxy S24</span>
-        </div>
-      </div>
-    );
+  if (product.image === "iphone" || product.image === "samsung" || product.category === "موبايلات") {
+    return ["أداء قوي", "كاميرا ممتازة", "شاشة واضحة"];
   }
-  if (image === "cases") {
-    return (
-      <div className="flex gap-2 group-hover:scale-105 transition-transform duration-300">
-        <div className="w-14 aspect-[9/17] bg-[#38BDF8]/90 rounded-xl border border-sky-300 shadow-md p-1 relative">
-          <div className="w-4 h-4 bg-sky-900/40 rounded absolute top-2 right-2"></div>
-        </div>
-        <div className="w-14 aspect-[9/17] bg-amber-700/80 rounded-xl border border-amber-600 shadow-md p-1 relative -mt-2">
-          <div className="w-4 h-4 bg-amber-950/40 rounded absolute top-2 right-2"></div>
-        </div>
-      </div>
-    );
+  if (["سماعات", "ملحقات"].includes(product.category) || product.image === "earbuds" || product.image === "headphones") {
+    return ["جودة أصلية", "استخدام مريح", "توافق عالي"];
   }
-  if (image && image.startsWith("charger-")) {
-    const watt = image.split("-")[1] || "20w";
-    let color = "bg-white text-slate-800 border-slate-200";
-    let size = "w-14 h-14";
-    let detail = "";
-    if (watt === "10w") {
-      size = "w-11 h-11";
-      color = "bg-slate-100 text-slate-600 border-slate-250";
-    } else if (watt === "15w") {
-      size = "w-12 h-12";
-      color = "bg-white text-slate-700 border-slate-200";
-    } else if (watt === "20w") {
-      size = "w-14 h-14";
-      color = "bg-white text-slate-800 border-slate-200";
-      detail = "PD CHARGE";
-    } else if (watt === "45w") {
-      size = "w-15 h-15";
-      color = "bg-slate-800 text-slate-100 border-slate-700";
-      detail = "SUPER FAST";
-    } else if (watt === "65w") {
-      size = "w-16 h-16";
-      color = "bg-slate-900 text-emerald-400 border-slate-800";
-      detail = "GaN FAST";
-    } else if (watt === "120w") {
-      size = "w-18 h-18";
-      color = "bg-black text-orange-500 border-orange-900/40";
-      detail = "ULTRA CHARGE";
-    }
-    return (
-      <div className={`${size} ${color} border rounded-2xl shadow-md flex flex-col items-center justify-center p-2 relative group-hover:scale-105 transition-transform duration-300`}>
-        <div className="flex gap-2.5 -mt-3.5 mb-1.5">
-          <div className="w-1 h-3 bg-slate-350 rounded-t"></div>
-          <div className="w-1 h-3 bg-slate-350 rounded-t"></div>
-        </div>
-        <span className="text-[10px] font-extrabold tracking-tight">{watt.toUpperCase()}</span>
-        {detail && <span className="text-[6px] font-bold text-slate-400 mt-0.5">{detail}</span>}
-        <div className={`w-2.5 h-1 rounded-full mt-1 ${watt === '120w' ? 'bg-orange-500' : 'bg-emerald-500'}`}></div>
-      </div>
-    );
+  if (product.image === "cases" || product.image === "screen-protector") {
+    return ["حماية يومية", "شكل أنيق", "تركيب مناسب"];
   }
-  if (image === "headphones") {
-    return (
-      <div className="w-20 h-20 relative flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-        <div className="absolute top-2 w-16 h-12 border-t-4 border-l-4 border-r-4 border-slate-500 rounded-t-full"></div>
-        <div className="absolute left-1 bottom-4 w-5 h-8 bg-slate-700 rounded-full border border-slate-600 shadow"></div>
-        <div className="absolute right-1 bottom-4 w-5 h-8 bg-slate-700 rounded-full border border-slate-600 shadow"></div>
-        <div className="absolute top-1.5 w-10 h-2 bg-slate-600 rounded-full"></div>
-      </div>
-    );
-  }
-  if (image === "earbuds") {
-    return (
-      <div className="w-20 h-16 bg-white border border-slate-200 rounded-2xl p-2.5 shadow-md relative flex flex-col justify-between items-center group-hover:scale-105 transition-transform duration-300">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-        <div className="flex gap-3 mt-1">
-          <div className="w-4 h-4 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center">
-            <div className="w-2 h-2 bg-slate-600 rounded-full"></div>
-          </div>
-          <div className="w-4 h-4 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center">
-            <div className="w-2 h-2 bg-slate-600 rounded-full"></div>
-          </div>
-        </div>
-        <span className="text-[6px] text-slate-400 font-bold uppercase tracking-wider">Wireless</span>
-      </div>
-    );
-  }
-  if (image === "cable") {
-    return (
-      <div className="w-20 h-20 relative flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-        <div className="w-14 h-14 border-4 border-dashed border-slate-400 rounded-full rotate-45 flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-slate-350 rounded-full"></div>
-        </div>
-        <div className="absolute bottom-2 left-1.5 w-3 h-6 bg-slate-800 rounded border border-slate-600 flex flex-col items-center">
-          <div className="w-1.5 h-2 bg-slate-300 rounded-t"></div>
-        </div>
-        <div className="absolute top-2 right-1.5 w-6 h-3 bg-slate-800 rounded border border-slate-600 flex items-center justify-end">
-          <div className="w-2 h-1.5 bg-slate-300 rounded-r"></div>
-        </div>
-      </div>
-    );
-  }
-  if (image === "smartwatch") {
-    return (
-      <div className="w-18 h-18 relative flex flex-col items-center justify-center group-hover:scale-105 transition-transform duration-300">
-        <div className="absolute top-0 w-8 h-4 bg-slate-800 rounded-t-lg"></div>
-        <div className="absolute bottom-0 w-8 h-4 bg-slate-800 rounded-b-lg"></div>
-        <div className="w-12 h-13 bg-slate-900 border-2 border-slate-700 rounded-xl shadow-lg relative z-10 p-1.5 flex flex-col justify-between">
-          <div className="flex justify-between items-center text-[5px] text-slate-400 font-bold font-mono">
-            <span>9:41</span>
-            <span className="text-emerald-500">75%</span>
-          </div>
-          <div className="w-full flex justify-center items-center py-1">
-            <div className="w-4 h-4 bg-rose-500/10 rounded-full flex items-center justify-center text-rose-500 font-bold text-[7px] animate-pulse">♥</div>
-          </div>
-          <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-            <div className="w-3/4 h-full bg-cyan-400"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (image === "powerbank") {
-    return (
-      <div className="w-16 h-20 bg-slate-800 border border-slate-700 rounded-2xl p-2 shadow-lg flex flex-col justify-between group-hover:scale-105 transition-transform duration-300">
-        <div className="flex justify-around items-center bg-slate-950/40 rounded-lg p-0.5">
-          <div className="w-2 h-1 bg-amber-500 rounded-full"></div>
-          <div className="w-3.5 h-1 bg-slate-650 rounded-full"></div>
-          <div className="w-3.5 h-1 bg-slate-650 rounded-full"></div>
-        </div>
-        <div className="my-auto bg-slate-950 p-1.5 rounded-lg border border-slate-700 flex flex-col items-center">
-          <span className="text-[9px] text-[#38BDF8] font-mono font-bold">99%</span>
-          <span className="text-[5px] text-emerald-500 font-bold uppercase tracking-widest mt-0.5">PD 3.0</span>
-        </div>
-        <div className="text-[6px] text-center text-slate-400 font-bold font-mono">20,000 mAh</div>
-      </div>
-    );
-  }
-  if (image === "screen-protector") {
-    return (
-      <div className="w-20 h-22 relative flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
-        <div className="absolute w-16 h-20 border-2 border-dashed border-emerald-400/70 rounded-2xl bg-emerald-500/5"></div>
-        <div className="w-12 h-18 bg-white/20 border-2 border-white/60 rounded-xl shadow-lg relative z-10 flex flex-col justify-between p-1 backdrop-blur-xs">
-          <div className="w-5 h-1 bg-white/50 mx-auto rounded-full"></div>
-          <span className="text-[6px] text-center text-white font-bold select-none">GLASS 9H</span>
-          <div className="w-1.5 h-1.5 border-b-2 border-r-2 border-white/50 self-end mr-0.5 mb-0.5"></div>
-        </div>
-      </div>
-    );
+  return ["جودة مضمونة", "اختيار موثوق", "جاهز للتسليم"];
+};
+
+const getDiscountPercent = (product: Product) => (
+  product.discountPrice && product.discountPrice > 0
+    ? Math.round((1 - (product.discountPrice / product.price)) * 100)
+    : 0
+);
+
+const isPresetProductVisual = (image: string) => (
+  ["iphone", "samsung", "cases", "headphones", "earbuds", "cable", "smartwatch", "powerbank", "screen-protector"].includes(image) ||
+  image.startsWith("charger-")
+);
+
+function ProductShowroomVisual({
+  image,
+  name,
+  sizeClass = "w-24 aspect-[9/18]",
+  imageClassName = "max-h-[78%] max-w-[78%]",
+}: {
+  image: string;
+  name: string;
+  sizeClass?: string;
+  imageClassName?: string;
+}) {
+  if (isPresetProductVisual(image)) {
+    return <ProductMockup image={image} name={name} sizeClass={sizeClass} />;
   }
 
-  // Fallback for custom image url
   return (
-    <img 
-      src={image} 
-      alt={name} 
-      className="max-w-full max-h-full object-contain rounded-xl transition-transform duration-300 group-hover:scale-105"
+    <img
+      src={image}
+      alt={name}
+      className={`${imageClassName} object-contain mix-blend-multiply drop-shadow-[0_26px_28px_rgba(15,23,42,0.18)] transition-transform duration-500 group-hover:scale-105`}
     />
-  );
-}
-
-interface ProductDetailModalProps {
-  product: Product;
-  isOpen: boolean;
-  onClose: () => void;
-  onAddToCart: (product: Product) => void;
-  allProducts: Product[];
-  onSelectProduct: (product: Product) => void;
-}
-
-function ProductDetailModal({ product, isOpen, onClose, onAddToCart, allProducts, onSelectProduct }: ProductDetailModalProps) {
-  const [qty, setQty] = useState(1);
-
-  if (!isOpen) return null;
-
-  // Generate default description based on categories/image presets
-  const defaultDesc = product.description || (
-    product.category === "موبايلات"
-      ? `هاتف ذكي راقٍ يتميز بأقوى أداء وكاميرات احترافية مع بطارية تدوم طويلاً وتصميم فاخر مقاوم للصدمات.`
-      : product.category === "ملحقات"
-      ? `ملحق أصلي ذو جودة عالية مصمم خصيصاً ليتناسب مع جهازك ويوفر له الكفاءة المثالية والاستخدام الطويل.`
-      : `قطعة غيار أصلية ومضمونة توفر لجهازك الأداء المثالي للتشغيل والاستقرار.`
-  );
-
-  // Generate default specifications
-  const defaultSpecs = product.specs ? product.specs.split("\n") : (
-    product.image.startsWith("charger-")
-      ? [
-          "قوة الشحن الفائقة والذكية",
-          "منفذ USB-C قوي يدعم تقنية الشحن السريع PD",
-          "حماية متكاملة ضد الجهد الزائد وحرارة الشحن",
-          "ضمان حقيقي لمدة 6 أشهر من الوكيل"
-        ]
-      : product.image === "iphone" || product.image === "samsung"
-      ? [
-          "شاشة أوليد فائقة الوضوح مع تردد 120 هرتز",
-          "معالج متطور يدعم تقنيات الذكاء الاصطناعي والألعاب القوية",
-          "نظام كاميرات ثلاثي العدسات بتقريب بصري ممتاز",
-          "مقاومة كاملة للماء والغبار بمعيار IP68"
-        ]
-      : [
-          "جودة تصنيع ممتازة بمواد صديقة للبيئة",
-          "تصميم عصري وخفيف الوزن لسهولة الاستخدام",
-          "توافق كامل مع مختلف الأجهزة والأنظمة",
-          "ضمان الجودة والأداء المثالي من مركز الروان"
-        ]
-  );
-
-  // Simulated Customer Reviews
-  const reviews = [
-    { name: "حيدر الجبوري", rating: 5, comment: "ممتاز جداً وأصلي 100%، الشحن كان سريع وتغليف رائع.", date: "منذ يومين" },
-    { name: "فاطمة الموسوي", rating: 4.8, comment: "الجودة عالية جداً ويستحق السعر، خدمة العملاء سريعة بالرد.", date: "منذ أسبوع" }
-  ];
-
-  // Related products (same category, excluding current)
-  const related = allProducts
-    .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 3);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" dir="rtl">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/55 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
-      
-      {/* Modal Box */}
-      <div className="relative bg-white rounded-3xl border border-slate-100 shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto z-10 flex flex-col md:flex-row font-sans text-right animate-in fade-in-50 zoom-in-95 duration-200">
-        
-        {/* Left Column: Visual Mockup Showcase */}
-        <div className="md:w-5/12 bg-slate-50 border-l border-slate-100 p-8 flex flex-col items-center justify-center relative min-h-[300px] md:min-h-0">
-          <div className="absolute top-4 left-4 bg-slate-100 text-slate-500 font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase select-none">
-            {product.image}
-          </div>
-          <div className="scale-125 md:scale-150 transform transition-transform duration-300 py-8">
-            <ProductMockup image={product.image} name={product.name} sizeClass="w-32 aspect-[9/18]" />
-          </div>
-        </div>
-
-        {/* Right Column: Information & Actions */}
-        <div className="md:w-7/12 p-6 md:p-8 flex flex-col justify-between space-y-6">
-          {/* Header */}
-          <div className="space-y-3">
-            <div className="flex justify-between items-start">
-              <span className="bg-accent/10 text-accent font-bold text-xs px-3 py-1 rounded-full">
-                {product.category}
-              </span>
-              <button onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 cursor-pointer text-sm">
-                ✕
-              </button>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-800 leading-tight">
-              {product.name}
-            </h2>
-            {product.nameEn && (
-              <p className="text-xs sm:text-sm font-semibold text-slate-400 font-mono" dir="ltr">
-                {product.nameEn}
-              </p>
-            )}
-            <div className="flex items-center gap-1.5 text-amber-500">
-              <div className="flex gap-0.5">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                ))}
-              </div>
-              <span className="text-xs font-bold text-slate-500">4.9 (24 تقييم)</span>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="space-y-1.5">
-            <h4 className="font-extrabold text-sm text-slate-800">وصف المنتج</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              {defaultDesc}
-            </p>
-          </div>
-
-          {/* Specifications */}
-          <div className="space-y-2">
-            <h4 className="font-extrabold text-sm text-slate-800">المواصفات الفنية</h4>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-500 list-disc list-inside">
-              {defaultSpecs.map((spec, index) => (
-                <li key={index} className="leading-tight">
-                  <span className="mr-1">{spec}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Add to Cart Actions */}
-          <div className="border-t border-slate-100 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex flex-col text-right">
-              <span className="text-[10px] text-slate-400 font-bold">السعر الإجمالي</span>
-              <span className="text-lg sm:text-xl font-extrabold text-slate-800">
-                {((product.discountPrice || product.price) * qty).toLocaleString()} د.ع
-              </span>
-              {product.discountPrice && (
-                <span className="text-[10px] text-slate-400 line-through font-mono">
-                  {(product.price * qty).toLocaleString()} د.ع
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-              {/* Quantity selector */}
-              <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
-                <button
-                  onClick={() => setQty(Math.max(1, qty - 1))}
-                  className="px-3.5 py-2 hover:bg-slate-100 text-slate-500 font-bold transition-colors cursor-pointer"
-                >
-                  -
-                </button>
-                <span className="px-4 text-xs font-extrabold text-slate-800 font-mono">
-                  {qty}
-                </span>
-                <button
-                  onClick={() => setQty(qty + 1)}
-                  className="px-3.5 py-2 hover:bg-slate-100 text-slate-500 font-bold transition-colors cursor-pointer"
-                >
-                  +
-                </button>
-              </div>
-
-              <button
-                onClick={() => {
-                  for (let i = 0; i < qty; i++) {
-                    onAddToCart(product);
-                  }
-                  onClose();
-                }}
-                className="flex-1 sm:flex-initial bg-[#1a1a1a] hover:bg-slate-800 text-white font-bold text-xs px-6 py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                أضف للسلة
-              </button>
-            </div>
-          </div>
-
-
-
-          {/* Related Products section */}
-          {related.length > 0 && (
-            <div className="border-t border-slate-100 pt-4 space-y-3">
-              <h4 className="font-extrabold text-sm text-slate-800">منتجات قد تعجبك أيضاً</h4>
-              <div className="grid grid-cols-3 gap-3">
-                {related.map((p) => (
-                  <div
-                    key={p.id}
-                    onClick={() => {
-                      onSelectProduct(p);
-                      setQty(1);
-                    }}
-                    className="border border-slate-100 bg-slate-50/50 hover:bg-white hover:shadow hover:border-slate-200 rounded-xl p-2.5 text-center flex flex-col items-center gap-2 cursor-pointer transition-all duration-200"
-                  >
-                    <div className="scale-75 my-1">
-                      <ProductMockup image={p.image} name={p.name} sizeClass="w-12 aspect-[9/18]" />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-700 truncate w-full" title={p.name}>
-                      {p.name}
-                    </span>
-                    <span className="text-[9px] font-extrabold text-slate-500 font-mono">
-                      {p.price.toLocaleString()} د.ع
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-        </div>
-
-      </div>
-    </div>
   );
 }
 
@@ -435,7 +110,32 @@ export default function Home() {
     siteSettings,
     wishlist,
     toggleWishlist,
+    appliedCoupon,
+    applyCoupon,
+    validateCouponLive,
+    clearAppliedCoupon,
+    couponCodes,
+    recordCouponUse,
   } = useApp();
+
+  // Calculate dynamic coupon discount based on cart items and applied coupon conditions
+  const couponDiscount = React.useMemo(() => {
+    if (!appliedCoupon) return 0;
+    const coupon = couponCodes.find(c => c.code.toUpperCase() === appliedCoupon.code.toUpperCase());
+    if (!coupon || !coupon.isActive) return 0;
+
+    // Check appliesTo (only store or both)
+    if (coupon.appliesTo === "repair") return 0; // doesn't apply to cart items
+
+    const subtotal = cartItems.reduce((acc, curr) => acc + (curr.product.discountPrice || curr.product.price) * curr.quantity, 0);
+
+    if (coupon.minOrderAmount > 0 && subtotal < coupon.minOrderAmount) return 0;
+
+    if (coupon.discountType === "percent") {
+      return Math.min(subtotal, Math.round(subtotal * (coupon.discountValue / 100)));
+    }
+    return Math.min(subtotal, coupon.discountValue);
+  }, [appliedCoupon, couponCodes, cartItems]);
 
   // States
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -447,19 +147,74 @@ export default function Home() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showAllProducts, setShowAllProducts] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Smart Navbar: track scroll position for dynamic transparency
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll(); // Initial check
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Listen for custom open-cart event from MobileBottomNav
+  useEffect(() => {
+    const handleOpenCart = () => setIsCartOpen(true);
+    window.addEventListener("open-cart", handleOpenCart);
+    return () => window.removeEventListener("open-cart", handleOpenCart);
+  }, []);
+
+  useEffect(() => {
+    const handleBuyNow = () => {
+      setIsCartOpen(false);
+      setIsCheckoutOpen(true);
+    };
+    window.addEventListener("buy-now", handleBuyNow);
+    return () => window.removeEventListener("buy-now", handleBuyNow);
+  }, []);
+
+  useEffect(() => {
+    if (products.length === 0 || typeof window === "undefined") return;
+    const productId = new URL(window.location.href).searchParams.get("product");
+    if (!productId) return;
+    const linkedProduct = products.find((item) => item.id === productId);
+    if (!linkedProduct) return;
+    const timer = window.setTimeout(() => setSelectedProduct(linkedProduct), 0);
+    return () => window.clearTimeout(timer);
+  }, [products]);
+
+  // Simulate product loading state
+  useEffect(() => {
+    if (products.length > 0) {
+      const timer = setTimeout(() => setIsLoading(false), 600);
+      return () => clearTimeout(timer);
+    }
+  }, [products]);
+
+
 
   // Cart Handlers
-  const handleAddToCart = (product: Product) => {
-    addToCart(product);
+  const handleAddToCart = (
+    product: Product,
+    selectedColor?: { name: string; hex: string; image?: string | null } | null,
+    selectedPort?: string | null
+  ) => {
+    const color = selectedColor !== undefined ? selectedColor : (product.colors && product.colors.length > 0 ? product.colors[0] : null);
+    const port = selectedPort !== undefined ? selectedPort : (product.ports && product.ports.length > 0 ? product.ports[0] : null);
+    addToCart(product, color, port);
     setIsCartOpen(true);
   };
 
-  const handleUpdateQuantity = (productId: string, quantity: number) => {
-    updateCartQuantity(productId, quantity);
+  const handleUpdateQuantity = (productId: string, quantity: number, selectedColorName?: string | null, selectedPort?: string | null) => {
+    updateCartQuantity(productId, quantity, selectedColorName, selectedPort);
   };
 
-  const handleRemoveItem = (productId: string) => {
-    removeFromCart(productId);
+  const handleRemoveItem = (productId: string, selectedColorName?: string | null, selectedPort?: string | null) => {
+    removeFromCart(productId, selectedColorName, selectedPort);
   };
 
   const handleCheckout = () => {
@@ -474,6 +229,21 @@ export default function Home() {
   const handleCheckoutSubmit = async (customer: { name: string; phone: string; address: string }): Promise<boolean> => {
     const total = cartItems.reduce((acc, curr) => acc + (curr.product.discountPrice || curr.product.price) * curr.quantity, 0);
 
+    let currentDiscount = couponDiscount;
+    const finalCouponCode = appliedCoupon ? appliedCoupon.code : undefined;
+
+    if (appliedCoupon) {
+      const liveValidation = await validateCouponLive(appliedCoupon.code, "store", total);
+      if (!liveValidation.isValid) {
+        alert(`عذراً، لم يعد رمز الخصم صالحاً للاستخدام: ${liveValidation.message}`);
+        clearAppliedCoupon();
+        return false;
+      }
+      currentDiscount = liveValidation.discountAmount;
+    }
+
+    const finalTotal = Math.max(0, total - currentDiscount) + (parseInt(siteSettings.shippingFee.replace(/[^0-9]/g, "")) || 0);
+
     try {
       const res = await fetch("/api/telegram", {
         method: "POST",
@@ -486,12 +256,19 @@ export default function Home() {
             customer,
             items: cartItems,
             total: total,
+            couponCode: finalCouponCode,
+            couponDiscount: currentDiscount,
+            finalTotal: finalTotal,
           },
         }),
       });
 
       if (!res.ok) {
         throw new Error("Failed to send notification");
+      }
+
+      if (appliedCoupon) {
+        await recordCouponUse(appliedCoupon.code, "store", total);
       }
 
       clearCart();
@@ -502,28 +279,68 @@ export default function Home() {
     }
   };
 
+  const handleScroll = (id: string, direction: 'left' | 'right') => {
+    const container = document.getElementById(id);
+    if (container) {
+      const scrollAmount = container.clientWidth * 0.75;
+      container.scrollBy({ left: direction === 'left' ? -scrollAmount : scrollAmount, behavior: 'smooth' });
+    }
+  };
+
+  // Category Navigation Handler
+  const handleCategoryClick = (categoryName: string) => {
+    setActiveCategory(categoryName);
+    // Smooth scroll to products section
+    const productsSection = document.getElementById("products");
+    if (productsSection) {
+      productsSection.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   // Filtered Products
   const isSearching = searchQuery.trim() !== "";
-  const displayProducts = isSearching 
-    ? products 
-    : (showAllProducts ? products : products.filter((p) => p.isPopular));
+  const displayProducts = isSearching
+    ? products
+    : (showAllProducts || activeCategory !== "الكل" ? products : products.filter((p) => p.isPopular));
 
   const filteredProducts = displayProducts.filter((product) => {
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.category.toLowerCase().includes(searchQuery.toLowerCase());
-    
+    const matchesSearch = isSearching ? matchProduct(product, searchQuery) : true;
     const matchesCategory =
       activeCategory === "الكل" || product.category === activeCategory;
 
     return matchesSearch && matchesCategory;
   });
 
-  // Group categories that have items in the filtered products
-  const activeCategories = ["موبايلات", "ملحقات"].filter((cat) =>
-    filteredProducts.some((p) => p.category === cat)
-  );
+  // Group categories dynamically that have items in the filtered products
+  const defaultCatsOrder = ["موبايلات", "كفرات", "سماعات", "شواحن", "كابلات", "ملحقات"];
+  const uniqueFilteredCats = Array.from(new Set(filteredProducts.map(p => p.category)));
+  const activeCategories = [
+    ...defaultCatsOrder.filter(cat => uniqueFilteredCats.includes(cat)),
+    ...uniqueFilteredCats.filter(cat => !defaultCatsOrder.includes(cat))
+  ];
+
+  // Scroll Reveal Observer
+  useEffect(() => {
+    if (isLoading) return; // Wait until loaded
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('opacity-100', 'translate-y-0');
+          entry.target.classList.remove('opacity-0', 'translate-y-12');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.05, rootMargin: '0px 0px -50px 0px' });
+
+    const elements = document.querySelectorAll('.reveal-on-scroll');
+    elements.forEach((el) => {
+      el.classList.add('opacity-0', 'translate-y-12', 'transition-all', 'duration-1000', 'ease-out');
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [isLoading, filteredProducts]);
 
   // Get actual product objects for wishlist items
   const wishlistProducts = wishlist
@@ -531,48 +348,201 @@ export default function Home() {
     .filter((p): p is Product => !!p);
 
   return (
-    <div className="min-h-screen bg-white text-[#1a1a1a] flex flex-col font-sans">
-      
-      {/* 1. Header (Navigation) */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-card-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          
+    <div className="min-h-screen bg-[#fcfcfc] text-slate-900 flex flex-col font-sans selection:bg-accent/20">
+
+      <MarqueeTicker />
+
+      {/* 1. Header (Navigation) — Smart Navbar */}
+      <header className={`sticky top-0 z-40 transition-all duration-500 ease-out ${isScrolled
+        ? "bg-white/85 backdrop-blur-xl border-b border-slate-200/60 shadow-[0_1px_20px_rgba(0,0,0,0.04)]"
+        : "bg-white/40 backdrop-blur-sm border-b border-transparent"
+        }`}>
+        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-all duration-500 ${isScrolled ? "h-16" : "h-20"
+          }`}>
+
           {/* Right: Brand Logo */}
           <div className="flex items-center gap-3">
-            <div className="text-right">
-              <span className="block text-lg sm:text-xl font-extrabold tracking-tight text-[#1a1a1a]">
-                مركز الروان
-              </span>
-              <span className="block text-[10px] sm:text-xs font-semibold tracking-wider text-slate-400 uppercase -mt-1 font-mono">
-                Raw an Center
-              </span>
-            </div>
-            <div className="w-1.5 h-8 bg-accent rounded-full hidden sm:block"></div>
+            {siteSettings?.logo?.url ? (
+              <img src={siteSettings.logo.url} alt="Logo" className={`w-auto object-contain transition-all duration-500 ${isScrolled ? "h-10 sm:h-12" : "h-14 sm:h-16"}`} />
+            ) : (
+              <>
+                <div className="text-right">
+                  <span className="block text-lg sm:text-xl font-extrabold tracking-tight text-[#1a1a1a]">
+                    مركز الروان
+                  </span>
+                  <span className="block text-[10px] sm:text-xs font-semibold tracking-wider text-slate-400 uppercase -mt-1 font-mono">
+                    Al-Rwan Center
+                  </span>
+                </div>
+                <div className="w-1.5 h-8 bg-accent rounded-full hidden sm:block"></div>
+              </>
+            )}
           </div>
 
           {/* Center: Desktop Menu */}
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
             <a href="#" className="text-accent transition-colors hover:text-[#1a1a1a]">الرئيسية</a>
-            <a href="#categories" className="hover:text-accent transition-colors">موبايلات</a>
-            <a href="#categories" className="hover:text-accent transition-colors">ملحقات</a>
-            <a href="#repair" className="hover:text-accent transition-colors">صيانة</a>
-            <a href="#about" className="hover:text-accent transition-colors">من نحن</a>
+            <a
+              href="#products"
+              onClick={(e) => {
+                e.preventDefault();
+                handleCategoryClick("موبايلات");
+              }}
+              className="hover:text-accent transition-colors"
+            >
+              موبايلات
+            </a>
+            <a
+              href="#products"
+              onClick={(e) => {
+                e.preventDefault();
+                handleCategoryClick("ملحقات");
+              }}
+              className="hover:text-accent transition-colors"
+            >
+              ملحقات
+            </a>
+            <Link href="/repair" className="hover:text-accent transition-colors">صيانة</Link>
             <a href="#contact" className="hover:text-accent transition-colors">اتصل بنا</a>
           </nav>
 
           {/* Left: Actions (Desktop & Mobile) */}
           <div className="flex items-center gap-2 sm:gap-4">
-            
+
+            {/* Premium Partner Site Button (Always Visible) */}
+            <PartnerSiteButton variant="header-premium" />
+
             {/* Search Bar - Desktop */}
-            <div className="relative hidden md:block">
+            <div className="relative hidden md:block z-50">
               <input
                 type="text"
                 placeholder="ابحث عن هاتف أو ملحق..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  setShowSearchDropdown(true);
+                  if (val.trim() !== "") {
+                    setActiveCategory("الكل");
+                  }
+                }}
+                onFocus={() => setShowSearchDropdown(true)}
                 className="text-xs bg-slate-50 border border-slate-200 rounded-full py-2 pl-4 pr-10 w-64 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-auto right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
+              {/* Dropdown for Desktop */}
+              {showSearchDropdown && searchQuery.trim() !== "" && (
+                <>
+                  <div className="fixed inset-0 z-40 bg-black/5 backdrop-blur-[1px]" onClick={() => setShowSearchDropdown(false)} />
+                  <div className="absolute left-0 mt-2 w-[420px] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-in fade-in-50 slide-in-from-top-2 duration-200">
+                    <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                      <span className="text-[11px] font-extrabold text-slate-500">نتائج البحث السريعة ({filteredProducts.length})</span>
+                      <button
+                        onClick={() => setShowSearchDropdown(false)}
+                        className="text-slate-400 hover:text-slate-650 p-1 rounded-full hover:bg-slate-100 transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {filteredProducts.length === 0 ? (
+                      <div className="p-6 text-center text-slate-400 text-xs">
+                        لا توجد نتائج مطابقة لبحثك &quot;{searchQuery}&quot;.
+                      </div>
+                    ) : (
+                      <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100/60">
+                        {filteredProducts.slice(0, 5).map((product) => {
+                          const discountPercent = getDiscountPercent(product);
+                          return (
+                            <div
+                              key={product.id}
+                              onClick={() => {
+                                setSelectedProduct(product);
+                                setShowSearchDropdown(false);
+                              }}
+                              className="p-3 flex items-center gap-3 hover:bg-slate-50/80 transition-all cursor-pointer group"
+                            >
+                              <div className="w-12 h-12 bg-slate-50 border border-slate-150 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 group-hover:scale-105 transition-transform duration-200">
+                                <ProductShowroomVisual
+                                  image={product.image}
+                                  name={product.name}
+                                  sizeClass="w-8 aspect-[9/18]"
+                                  imageClassName="max-h-10 max-w-10 rounded-lg"
+                                />
+                              </div>
+                              <div className="flex-grow min-w-0 text-right">
+                                <div className="flex items-center gap-1.5 justify-start flex-row-reverse">
+                                  <span className="text-[9px] font-black text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase">
+                                    {product.category}
+                                  </span>
+                                  {discountPercent > 0 && (
+                                    <span className="text-[8px] font-bold text-white bg-rose-600 px-1 rounded-md">
+                                      وفر {discountPercent}%
+                                    </span>
+                                  )}
+                                </div>
+                                <h4 className="text-xs font-black text-slate-900 truncate mt-1 group-hover:text-accent transition-colors leading-tight">
+                                  {product.name}
+                                </h4>
+                                {product.nameEn && (
+                                  <p className="text-[9px] font-bold text-slate-400 uppercase truncate mt-0.5" dir="ltr">
+                                    {product.nameEn}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex flex-col items-end gap-1.5 flex-shrink-0 pl-1">
+                                <div className="flex flex-col text-left font-mono">
+                                  {product.discountPrice ? (
+                                    <>
+                                      <span className="text-[9px] text-slate-400 line-through leading-none">
+                                        {product.price.toLocaleString()} د.ع
+                                      </span>
+                                      <span className="text-[11px] font-black text-rose-600 leading-none mt-0.5">
+                                        {product.discountPrice.toLocaleString()} د.ع
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <span className="text-[11px] font-black text-slate-900 leading-none">
+                                      {product.price.toLocaleString()} د.ع
+                                    </span>
+                                  )}
+                                </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAddToCart(product);
+                                    setShowSearchDropdown(false);
+                                  }}
+                                  className="p-1.5 bg-slate-100 hover:bg-[#1a1a1a] hover:text-white rounded-lg transition-colors text-slate-650 cursor-pointer"
+                                  title="أضف للسلة"
+                                >
+                                  <ShoppingBag className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowSearchDropdown(false);
+                            const productsSection = document.getElementById("products");
+                            if (productsSection) {
+                              productsSection.scrollIntoView({ behavior: "smooth" });
+                            }
+                          }}
+                          className="w-full text-center py-3 bg-[#1a1a1a] text-white hover:bg-slate-800 text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <span>عرض كافة نتائج البحث ({filteredProducts.length})</span>
+                          <ChevronRight className="w-3.5 h-3.5 transform rotate-180" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Wishlist Button */}
@@ -588,7 +558,7 @@ export default function Home() {
                 </span>
               )}
             </button>
- 
+
             {/* Shopping Cart Button */}
             <button
               onClick={() => setIsCartOpen(true)}
@@ -606,16 +576,18 @@ export default function Home() {
             {/* Admin Dashboard Link */}
             <Link
               href="/admin"
-              className="p-2.5 rounded-full hover:bg-slate-50 border border-slate-100 transition-colors relative cursor-pointer group"
+              className="hidden md:flex p-2.5 rounded-full hover:bg-slate-50 border border-slate-100 transition-colors relative cursor-pointer group"
               title="لوحة الإدارة"
             >
               <Lock className="w-4 h-4 text-slate-600 group-hover:text-accent transition-colors" />
             </Link>
 
+
+
             {/* Mobile Hamburg Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2.5 md:hidden rounded-full hover:bg-slate-50 border border-slate-100 transition-colors cursor-pointer"
+              className="p-2.5 hidden rounded-full hover:bg-slate-50 border border-slate-100 transition-colors cursor-pointer"
               aria-label="Menu"
             >
               {isMobileMenuOpen ? <X className="w-4 h-4 text-slate-600" /> : <Menu className="w-4 h-4 text-slate-600" />}
@@ -628,13 +600,17 @@ export default function Home() {
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden" onClick={() => setIsMobileMenuOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm md:hidden" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="w-3/4 max-w-sm bg-white h-full p-6 shadow-2xl flex flex-col space-y-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-card-border pb-4">
-              <div>
-                <span className="block text-md font-extrabold">مركز الروان</span>
-                <span className="block text-[9px] font-bold text-slate-400 uppercase font-mono">Raw an Center</span>
-              </div>
+              {siteSettings?.logo?.url ? (
+                <img src={siteSettings.logo.url} alt="Logo" className="h-12 w-auto object-contain" />
+              ) : (
+                <div>
+                  <span className="block text-md font-extrabold">مركز الروان</span>
+                  <span className="block text-[9px] font-bold text-slate-400 uppercase font-mono">Al-Rwan Center</span>
+                </div>
+              )}
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="p-1 rounded-full hover:bg-slate-100 text-slate-400"
@@ -642,178 +618,182 @@ export default function Home() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <nav className="flex flex-col gap-4 text-base font-bold text-slate-700">
               <a href="#" onClick={() => setIsMobileMenuOpen(false)} className="text-accent">الرئيسية</a>
               <a href="#categories" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">الأقسام</a>
               <a href="#products" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">المنتجات</a>
-              <a href="#repair" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">مركز الصيانة</a>
-              <a href="#about" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">من نحن</a>
+              <Link href="/repair" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">مركز الصيانة</Link>
               <a href="#contact" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-accent">اتصل بنا</a>
+
+              <div className="h-px bg-slate-100 my-2 w-full" />
+              <Link href="/admin" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 text-slate-500 hover:text-slate-900 mt-2">
+                <div className="p-2 bg-slate-50 rounded-lg">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <span>لوحة الإدارة</span>
+              </Link>
             </nav>
           </div>
         </div>
       )}
 
+      {/* 2. Hero Section (Dynamic Sliding Banner Carousel) - Edge to Edge */}
+      <PromoCarousel onOpenRepairModal={() => setIsRepairOpen(true)} />
+
       {/* Main Content Area */}
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-12">
-        
+      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 w-full space-y-20 lg:space-y-28">
+
         {/* Mobile-Only Search Box (Prominent top item) */}
-        <div className="md:hidden w-full relative">
+        <div className="md:hidden w-full relative z-30">
           <input
             type="text"
             placeholder="ابحث عن هواتف، كابلات، صيانة..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSearchQuery(val);
+              setShowSearchDropdown(true);
+              if (val.trim() !== "") {
+                setActiveCategory("الكل");
+              }
+            }}
+            onFocus={() => setShowSearchDropdown(true)}
             className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl py-3 pl-4 pr-11 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all shadow-sm"
           />
           <Search className="w-4.5 h-4.5 text-slate-400 absolute left-auto right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+
+          {/* Dropdown for Mobile */}
+          {showSearchDropdown && searchQuery.trim() !== "" && (
+            <>
+              <div className="fixed inset-0 z-40 bg-black/5 backdrop-blur-[1px]" onClick={() => setShowSearchDropdown(false)} />
+              <div className="absolute right-0 left-0 mt-2 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-2xl z-50 overflow-hidden text-right animate-in fade-in-50 slide-in-from-top-2 duration-200">
+                <div className="p-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                  <span className="text-[11px] font-extrabold text-slate-500">نتائج البحث السريعة ({filteredProducts.length})</span>
+                  <button
+                    onClick={() => setShowSearchDropdown(false)}
+                    className="text-slate-400 hover:text-slate-650 p-1 rounded-full hover:bg-slate-100 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {filteredProducts.length === 0 ? (
+                  <div className="p-6 text-center text-slate-400 text-xs">
+                    لا توجد نتائج مطابقة لبحثك &quot;{searchQuery}&quot;.
+                  </div>
+                ) : (
+                  <div className="max-h-[320px] overflow-y-auto divide-y divide-slate-100/60">
+                    {filteredProducts.slice(0, 5).map((product) => {
+                      const discountPercent = getDiscountPercent(product);
+                      return (
+                        <div
+                          key={product.id}
+                          onClick={() => {
+                            setSelectedProduct(product);
+                            setShowSearchDropdown(false);
+                          }}
+                          className="p-3 flex items-center gap-3 hover:bg-slate-50/80 transition-all cursor-pointer group"
+                        >
+                          <div className="w-12 h-12 bg-slate-50 border border-slate-150 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 group-hover:scale-105 transition-transform duration-200">
+                            <ProductShowroomVisual
+                              image={product.image}
+                              name={product.name}
+                              sizeClass="w-8 aspect-[9/18]"
+                              imageClassName="max-h-10 max-w-10 rounded-lg"
+                            />
+                          </div>
+                          <div className="flex-grow min-w-0 text-right">
+                            <div className="flex items-center gap-1.5 justify-start flex-row-reverse">
+                              <span className="text-[9px] font-black text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-md uppercase">
+                                {product.category}
+                              </span>
+                              {discountPercent > 0 && (
+                                <span className="text-[8px] font-bold text-white bg-rose-600 px-1 rounded-md">
+                                  وفر {discountPercent}%
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="text-xs font-black text-slate-900 truncate mt-1 group-hover:text-accent transition-colors leading-tight">
+                              {product.name}
+                            </h4>
+                            {product.nameEn && (
+                              <p className="text-[9px] font-bold text-slate-400 uppercase truncate mt-0.5" dir="ltr">
+                                {product.nameEn}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end gap-1.5 flex-shrink-0 pl-1">
+                            <div className="flex flex-col text-left font-mono">
+                              {product.discountPrice ? (
+                                <>
+                                  <span className="text-[9px] text-slate-400 line-through leading-none">
+                                    {product.price.toLocaleString()} د.ع
+                                  </span>
+                                  <span className="text-[11px] font-black text-rose-600 leading-none mt-0.5">
+                                    {product.discountPrice.toLocaleString()} د.ع
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-[11px] font-black text-slate-900 leading-none">
+                                  {product.price.toLocaleString()} د.ع
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddToCart(product);
+                                setShowSearchDropdown(false);
+                              }}
+                              className="p-1.5 bg-slate-100 hover:bg-[#1a1a1a] hover:text-white rounded-lg transition-colors text-slate-650 cursor-pointer"
+                              title="أضف للسلة"
+                            >
+                              <ShoppingBag className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowSearchDropdown(false);
+                        const productsSection = document.getElementById("products");
+                        if (productsSection) {
+                          productsSection.scrollIntoView({ behavior: "smooth" });
+                        }
+                      }}
+                      className="w-full text-center py-3 bg-[#1a1a1a] text-white hover:bg-slate-800 text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <span>عرض كافة نتائج البحث ({filteredProducts.length})</span>
+                      <ChevronRight className="w-3.5 h-3.5 transform rotate-180" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
-        {/* 2. Hero Section (Bento Style) */}
-        <section className="bg-gradient-to-br from-slate-50 via-slate-50 to-blue-50/20 border border-card-border rounded-3xl p-6 sm:p-10 lg:p-12 overflow-hidden relative">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            
-            {/* Right Side: Hero Content */}
-            <div className="lg:col-span-7 space-y-6 text-right order-1 lg:order-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-accent/10 text-accent font-bold text-xs rounded-full">
-                <Shield className="w-3.5 h-3.5" />
-                موزع معتمد لقطع الغيار والصيانة السريعة
-              </span>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#1a1a1a] leading-tight">
-                أحدث الملحقات <br className="hidden sm:inline" />
-                <span className="text-accent">والصيانة السريعة</span> هاتفياً
-              </h1>
-              <p className="text-sm sm:text-base text-slate-500 leading-relaxed max-w-2xl">
-                في متجر مركز الروان المعتمد، نوفر لك أرقى إكسسوارات الهواتف الذكية وحافظاتها الأكثر متانة، بالإضافة لخدمة صيانة الأجهزة الفورية على أيدي فنيين معتمدين وبأقصر وقت ممكن.
-              </p>
-              
-              <div className="flex flex-wrap gap-4 justify-start pt-2">
-                <a
-                  href="#products"
-                  className="bg-[#1a1a1a] hover:bg-slate-800 text-white font-bold text-sm px-7 py-3.5 rounded-xl transition-all duration-200 shadow-md hover:scale-[1.01]"
-                >
-                  تسوق الآن
-                </a>
-                <button
-                  onClick={() => setIsRepairOpen(true)}
-                  className="bg-accent hover:bg-accent-hover text-white font-bold text-sm px-7 py-3.5 rounded-xl transition-all duration-200 shadow-md hover:scale-[1.01] cursor-pointer"
-                >
-                  احجز صيانة فورية
-                </button>
-              </div>
-            </div>
-
-            {/* Left Side: Premium Collage Visual representing accessories */}
-            <div className="lg:col-span-5 order-2 lg:order-1 flex justify-center items-center">
-              <div className="relative w-full max-w-[360px] aspect-square bg-white border border-slate-100 rounded-3xl p-6 shadow-xl flex items-center justify-center">
-                {/* Visual Graphic simulating premium accessories layout (Bento mockups) */}
-                <div className="grid grid-cols-12 gap-3 w-full h-full relative">
-                  
-                  {/* Phone Mockup box */}
-                  <div className="col-span-7 bg-slate-50 border border-slate-100 rounded-2xl p-4 shadow-sm flex flex-col justify-between relative overflow-hidden group hover:border-accent/40 transition-colors duration-300">
-                    <div className="absolute right-2 top-2 w-2 h-2 rounded-full bg-emerald-500"></div>
-                    <div className="w-full aspect-[9/16] max-h-24 bg-slate-900 rounded-lg mx-auto relative flex items-center justify-center">
-                      {/* Notch */}
-                      <div className="absolute top-1 w-8 h-1.5 bg-black rounded-full"></div>
-                      <div className="text-[6px] text-white/50 text-center font-mono select-none">12:00 PM</div>
-                    </div>
-                    <div className="text-[10px] font-bold text-center mt-2 truncate text-slate-700">Premium Phone</div>
-                  </div>
-
-                  {/* Charger Cable box */}
-                  <div className="col-span-5 bg-slate-50 border border-slate-100 rounded-2xl p-3 shadow-sm flex flex-col justify-center items-center hover:border-accent/40 transition-colors duration-300">
-                    <div className="w-10 h-10 rounded-full border border-slate-200 border-dashed flex items-center justify-center text-slate-400">
-                      <Cpu className="w-5 h-5" />
-                    </div>
-                    <div className="text-[9px] font-bold text-slate-500 mt-2 text-center">أحدث الرقاقات</div>
-                  </div>
-
-                  {/* Case / Case accessory box */}
-                  <div className="col-span-5 bg-slate-50 border border-slate-100 rounded-2xl p-3 shadow-sm flex flex-col justify-center items-center hover:border-accent/40 transition-colors duration-300">
-                    <div className="w-8 h-10 bg-slate-200 rounded border border-slate-300 relative flex items-center justify-center">
-                      <div className="w-2.5 h-2.5 rounded-full bg-slate-400 absolute top-1"></div>
-                    </div>
-                    <span className="text-[8px] font-bold text-slate-400 mt-1.5">حماية كاملة</span>
-                  </div>
-
-                  {/* Headphones box */}
-                  <div className="col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white shadow-md flex flex-col justify-between hover:border-accent/60 transition-colors duration-300">
-                    <Headphones className="w-5 h-5 text-accent" />
-                    <div>
-                      <div className="text-[9px] text-slate-400 font-bold">سمّاعات لاسلكية</div>
-                      <div className="text-[10px] font-extrabold text-white">صوت فائق الدقة</div>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-        {/* Dynamic Custom Promo Banner */}
-        {siteSettings.promoBanner?.isEnabled && (
-          <section
-            className={`rounded-3xl p-6 sm:p-8 lg:p-10 relative overflow-hidden shadow-xl border flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-300 ${
-              siteSettings.promoBanner.bgStyle === "glass-blue"
-                ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 text-white border-blue-500/20 shadow-blue-500/20"
-                : siteSettings.promoBanner.bgStyle === "glass-emerald"
-                ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 text-white border-emerald-500/20 shadow-emerald-500/20"
-                : siteSettings.promoBanner.bgStyle === "glass-amber"
-                ? "bg-gradient-to-r from-amber-500 via-orange-600 to-yellow-500 text-white border-amber-500/20 shadow-amber-500/20"
-                : siteSettings.promoBanner.bgStyle === "glass-dark"
-                ? "bg-gradient-to-r from-slate-900 via-slate-800 to-slate-950 text-white border-slate-800 shadow-slate-950/40"
-                : "bg-gradient-to-r from-rose-500 via-pink-600 to-red-500 text-white border-rose-500/20 shadow-rose-500/20" // default glass-rose
-            }`}
-          >
-            {/* Glowing background bubble decorative graphics */}
-            <div className="absolute top-[-50%] right-[-10%] w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div className="absolute bottom-[-50%] left-[-10%] w-72 h-72 bg-black/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            {/* Right Side: Text info */}
-            <div className="flex-1 text-right space-y-3 z-10 w-full" dir="rtl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 text-white backdrop-blur-md font-bold text-[10px] sm:text-xs rounded-full border border-white/10 animate-bounce">
-                ✨ {siteSettings.promoBanner.badge}
-              </span>
-              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight">
-                {siteSettings.promoBanner.title}
-              </h2>
-              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-3xl">
-                {siteSettings.promoBanner.description}
-              </p>
-            </div>
-
-            {/* Left Side: Call to action button */}
-            <div className="z-10 w-full md:w-auto flex justify-start md:justify-end">
-              <a
-                href={siteSettings.promoBanner.buttonLink}
-                className="w-full md:w-auto text-center bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-8 py-4 rounded-2xl shadow-lg hover:bg-slate-100 active:scale-[0.99] transition-all duration-200 uppercase tracking-wide block hover:scale-[1.02]"
-              >
-                {siteSettings.promoBanner.buttonText}
-              </a>
-            </div>
-          </section>
-        )}
 
         {/* 3. Bento Grid Categories */}
-        <section id="categories" className="space-y-6">
+        <section id="categories" className="space-y-6 reveal-on-scroll">
           <div className="text-right">
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#1a1a1a]">تصفح الأقسام الرئيسية</h2>
             <p className="text-xs text-slate-500">اختر القسم الذي ترغب في استكشافه أو طلب خدماته</p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+
             {/* Category Card 1: Mobiles */}
             <div
-              onClick={() => setActiveCategory("موبايلات")}
-              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${
-                activeCategory === "موبايلات"
-                  ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
-                  : "bg-white border-card-border hover:border-slate-300"
-              }`}
+              onClick={() => handleCategoryClick("موبايلات")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "موبايلات"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
             >
               <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
                 <Smartphone className="w-5 h-5 text-[#1a1a1a]" />
@@ -826,40 +806,119 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Category Card 2: Accessories */}
+            {/* Category Card 2: Cases */}
             <div
-              onClick={() => setActiveCategory("ملحقات")}
-              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${
-                activeCategory === "ملحقات"
-                  ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
-                  : "bg-white border-card-border hover:border-slate-300"
-              }`}
+              onClick={() => handleCategoryClick("كفرات")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "كفرات"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
+            >
+              <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
+                <Shield className="w-5 h-5 text-[#1a1a1a]" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">كفرات</h3>
+                <p className="text-[10px] text-slate-500 leading-normal">
+                  حقائب حماية وحافظات أنيقة ومقاومة للصدمات.
+                </p>
+              </div>
+            </div>
+
+            {/* Category Card 3: Headphones */}
+            <div
+              onClick={() => handleCategoryClick("سماعات")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "سماعات"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
             >
               <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
                 <Headphones className="w-5 h-5 text-[#1a1a1a]" />
               </div>
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">ملحقات</h3>
+                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">سماعات</h3>
                 <p className="text-[10px] text-slate-500 leading-normal">
-                  سماعات، شواحن، كابلات، وحافظات أصلية فاخرة.
+                  سماعات رأس وأذن لاسلكية بأعلى دقة صوت.
                 </p>
               </div>
             </div>
 
-            {/* Category Card 3: Repair Services */}
+            {/* Category Card 4: Chargers */}
             <div
-              onClick={() => {
-                setIsRepairOpen(true);
-              }}
-              className="bg-white border border-card-border p-5 rounded-2xl text-right transition-all duration-200 hover:border-slate-300 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40"
+              onClick={() => handleCategoryClick("شواحن")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "شواحن"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
             >
               <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
-                <Wrench className="w-5 h-5 text-[#1a1a1a]" />
+                <Zap className="w-5 h-5 text-[#1a1a1a]" />
               </div>
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">خدمات صيانة</h3>
+                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">شواحن</h3>
                 <p className="text-[10px] text-slate-500 leading-normal">
-                  فحص مجاني فوري وصيانة سريعة موثوقة.
+                  منصات شحن ورؤوس شواحن أصلية معتمدة.
+                </p>
+              </div>
+            </div>
+
+            {/* Category Card 5: Cables */}
+            <div
+              onClick={() => handleCategoryClick("كابلات")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "كابلات"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
+            >
+              <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
+                <Cable className="w-5 h-5 text-[#1a1a1a]" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">كابلات</h3>
+                <p className="text-[10px] text-slate-500 leading-normal">
+                  كابلات شحن ومزامنة بيانات عالية المتانة.
+                </p>
+              </div>
+            </div>
+
+            {/* Category Card 6: Accessories */}
+            <div
+              onClick={() => handleCategoryClick("ملحقات")}
+              className={`p-5 rounded-2xl border text-right transition-all duration-200 hover:shadow-md cursor-pointer group flex flex-col justify-between h-40 ${activeCategory === "ملحقات"
+                ? "bg-slate-50 border-accent/60 ring-1 ring-accent/60"
+                : "bg-white border-card-border hover:border-slate-300"
+                }`}
+            >
+              <div className="p-2.5 bg-slate-100 rounded-xl text-slate-700 w-fit group-hover:scale-105 transition-transform duration-200">
+                <ShoppingBag className="w-5 h-5 text-[#1a1a1a]" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm sm:text-base text-[#1a1a1a] mb-1">ملحقات</h3>
+                <p className="text-[10px] text-slate-500 leading-normal">
+                  لاصقات حماية شاشة، ساعات، وملحقات أخرى.
+                </p>
+              </div>
+            </div>
+
+            {/* Category Card 7: Repair Services */}
+            <div
+              onClick={() => setIsRepairOpen(true)}
+              className="bg-[#1a1a1a] border border-[#1a1a1a] p-5 rounded-2xl text-right transition-all duration-200 hover:shadow-lg hover:scale-[1.005] cursor-pointer group flex flex-col justify-between h-40 col-span-2 md:col-span-3 lg:col-span-2 text-white relative overflow-hidden"
+            >
+              {/* background flare effect for emphasis */}
+              <div className="absolute top-[-20%] left-[-20%] w-40 h-40 bg-accent/20 rounded-full blur-2xl pointer-events-none"></div>
+
+              <div className="p-2.5 bg-white/10 rounded-xl text-white w-fit group-hover:scale-105 transition-transform duration-200 border border-white/5">
+                <Wrench className="w-5 h-5 text-accent" />
+              </div>
+              <div>
+                <h3 className="font-extrabold text-sm sm:text-base text-white mb-1 flex items-center gap-1.5">
+                  خدمات الصيانة المعتمدة
+                  <span className="bg-accent text-white font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase">فوري</span>
+                </h3>
+                <p className="text-[10px] text-slate-300 leading-normal">
+                  فحص مجاني فوري وصيانة سريعة للأجهزة مع ضمان حقيقي يصل إلى 3 أيام.
                 </p>
               </div>
             </div>
@@ -867,101 +926,21 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Special Offers Section */}
-        {products.some(p => p.discountPrice && p.discountPrice > 0) && (
-          <section className="bg-gradient-to-l from-rose-50/50 via-slate-50 to-blue-50/10 border border-rose-100 rounded-3xl p-6 space-y-6 relative overflow-hidden">
-            {/* Background design elements */}
-            <div className="absolute left-[-20px] top-[-20px] w-36 h-36 bg-rose-500/5 rounded-full blur-2xl pointer-events-none"></div>
-            
-            <div className="flex items-center justify-between border-b border-rose-100 pb-3 text-right">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-600 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full uppercase animate-pulse">
-                  🔥 عروض محدودة
-                </span>
-                <h2 className="text-xl font-extrabold text-[#1a1a1a]">العروض المميزة والتخفيضات</h2>
-                <p className="text-xs text-slate-400">احصل على أقوى العروض الحصرية والخصومات لفترة محدودة</p>
-              </div>
-            </div>
 
-            {/* Horizontal scroll grid */}
-            <div className="flex gap-4 overflow-x-auto pb-4 pt-1 pr-1 scrollbar-thin scrollbar-thumb-slate-200">
-              {products
-                .filter(p => p.discountPrice && p.discountPrice > 0)
-                .map((product) => {
-                  const discountPercent = Math.round((1 - (product.discountPrice! / product.price)) * 100);
-                  return (
-                    <div
-                      key={product.id}
-                      onClick={() => setSelectedProduct(product)}
-                      className="bg-white border border-card-border rounded-2xl overflow-hidden hover:shadow-md hover:border-rose-200 transition-all duration-300 flex flex-col group cursor-pointer w-48 sm:w-56 flex-shrink-0"
-                    >
-                      {/* Image Preview */}
-                      <div className="aspect-square bg-slate-50/50 p-4 flex items-center justify-center relative overflow-hidden border-b border-card-border">
-                        {/* Wishlist toggle */}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleWishlist(product.id);
-                          }}
-                          className="absolute top-2.5 left-2.5 bg-white p-1.5 rounded-full shadow-sm hover:scale-105 border border-slate-100 text-slate-400 hover:text-rose-500 transition-all cursor-pointer z-10"
-                        >
-                          <Heart className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${wishlist.includes(product.id) ? "fill-rose-500 text-rose-500" : ""}`} />
-                        </button>
+        <GalleryShowcase onSelectProduct={setSelectedProduct} />
 
-                        {/* Discount Badge */}
-                        <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[8px] sm:text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow-sm z-10">
-                          خصم {discountPercent}%
-                        </span>
+        <PremiumShowcaseSection
+          onSelectProduct={setSelectedProduct}
+          onAddToCart={handleAddToCart}
+        />
 
-                        <ProductMockup image={product.image} name={product.name} sizeClass="w-20 aspect-[9/18]" />
-                      </div>
-
-                      {/* Info */}
-                      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between text-right space-y-2">
-                        <div>
-                          <div className="flex justify-between items-center text-[9px] sm:text-[10px]">
-                            <span className="text-slate-400 font-medium truncate max-w-[80px]" title={product.nameEn}>
-                              {product.nameEn}
-                            </span>
-                            <span className="bg-rose-50 text-rose-600 border border-rose-100 font-extrabold text-[8px] px-1.5 py-0.5 rounded">
-                              عرض خاص
-                            </span>
-                          </div>
-                          <h3 className="font-extrabold text-xs text-slate-800 group-hover:text-accent transition-colors duration-200 leading-snug line-clamp-2 mt-1 min-h-[2.4rem]">
-                            {product.name}
-                          </h3>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-50">
-                          <div className="flex flex-col text-right">
-                            <span className="text-[9px] text-slate-400 line-through font-mono">
-                              {product.price.toLocaleString()} د.ع
-                            </span>
-                            <span className="font-extrabold text-xs sm:text-sm text-rose-650 font-mono leading-none">
-                              {product.discountPrice!.toLocaleString()} د.ع
-                            </span>
-                          </div>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddToCart(product);
-                            }}
-                            className="bg-rose-600 hover:bg-rose-700 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                          >
-                            <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </section>
-        )}
+        {/* Bundles Lookbook Section */}
+        <div className="reveal-on-scroll">
+          <BundlesSection />
+        </div>
 
         {/* 4. Product Showcase Grid */}
-        <section id="products" className="space-y-6">
+        <section id="products" className="space-y-6 reveal-on-scroll">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-right">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#1a1a1a]">
@@ -971,18 +950,17 @@ export default function Home() {
                 {isSearching ? "المنتجات المطابقة لكلمات البحث" : (showAllProducts ? "تصفح كافة المعروضات لدينا مقسمة حسب الفئة" : "المنتجات المميزة الشائعة التي قمنا بتحديدها لك")}
               </p>
             </div>
-            
+
             {/* Filter buttons */}
             <div className="flex gap-2 justify-start sm:justify-end overflow-x-auto pb-1">
-              {["الكل", "موبايلات", "ملحقات"].map((cat) => (
+              {["الكل", "موبايلات", "كفرات", "سماعات", "شواحن", "كابلات", "ملحقات"].map((cat) => (
                 <button
                   key={cat}
                   onClick={() => setActiveCategory(cat)}
-                  className={`text-xs font-bold px-4 py-2 rounded-lg border transition-all cursor-pointer ${
-                    activeCategory === cat
-                      ? "bg-[#1a1a1a] border-[#1a1a1a] text-white"
-                      : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
+                  className={`text-xs font-bold px-4 py-2 rounded-lg border transition-all cursor-pointer ${activeCategory === cat
+                    ? "bg-[#1a1a1a] border-[#1a1a1a] text-white"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
                 >
                   {cat}
                 </button>
@@ -990,7 +968,24 @@ export default function Home() {
             </div>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {isLoading ? (
+            <div className="space-y-10">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
+                  <div className="w-20 h-5 rounded bg-slate-100 animate-pulse" />
+                  <div className="w-8 h-4 rounded-full bg-slate-100 animate-pulse" />
+                </div>
+                <ProductSkeleton count={5} />
+              </div>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
+                  <div className="w-16 h-5 rounded bg-slate-100 animate-pulse" />
+                  <div className="w-8 h-4 rounded-full bg-slate-100 animate-pulse" />
+                </div>
+                <ProductSkeleton count={4} />
+              </div>
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="p-12 border border-dashed border-slate-200 rounded-2xl text-center text-slate-400">
               لا توجد منتجات تطابق بحثك حالياً.
             </div>
@@ -1000,7 +995,7 @@ export default function Home() {
                 const catProds = filteredProducts.filter(p => p.category === catName);
                 if (catProds.length === 0) return null;
                 return (
-                  <div key={catName} className="space-y-4">
+                  <div key={catName} className="space-y-4 relative group/row">
                     <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
                       <h3 className="font-extrabold text-base sm:text-lg text-slate-800">
                         {catName}
@@ -1009,90 +1004,214 @@ export default function Home() {
                         {catProds.length}
                       </span>
                     </div>
-                    
-                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                      {catProds.map((product) => (
-                        <div
-                          key={product.id}
-                          onClick={() => setSelectedProduct(product)}
-                          className="bg-white border border-card-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-slate-200 transition-all duration-300 flex flex-col group cursor-pointer"
-                        >
-                          {/* Visual product preview box */}
-                          <div className="aspect-square bg-slate-50 p-4 sm:p-6 flex items-center justify-center relative overflow-hidden border-b border-card-border">
-                            {/* Add to Wishlist overlay */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleWishlist(product.id);
-                              }}
-                              className="absolute top-2.5 left-2.5 bg-white p-1.5 rounded-full shadow-sm hover:scale-105 border border-slate-100 text-slate-400 hover:text-rose-500 transition-all cursor-pointer z-10"
+
+                    <div className="relative">
+                      {/* Desktop Navigation Arrows */}
+                      <button
+                        onClick={(e) => { e.preventDefault(); handleScroll(`scroll-cat-${catName}`, 'right'); }}
+                        className="hidden md:flex absolute -right-5 lg:-right-6 top-[calc(50%-1.5rem)] -translate-y-1/2 z-20 w-11 h-11 bg-white/95 backdrop-blur-md shadow-lg border border-slate-200 rounded-full items-center justify-center text-slate-600 hover:text-accent hover:border-accent/30 hover:scale-105 opacity-0 group-hover/row:opacity-100 transition-all cursor-pointer"
+                        title="التالي"
+                      >
+                        <ChevronRight className="w-5 h-5 mr-0.5" />
+                      </button>
+                      <button
+                        onClick={(e) => { e.preventDefault(); handleScroll(`scroll-cat-${catName}`, 'left'); }}
+                        className="hidden md:flex absolute -left-5 lg:-left-6 top-[calc(50%-1.5rem)] -translate-y-1/2 z-20 w-11 h-11 bg-white/95 backdrop-blur-md shadow-lg border border-slate-200 rounded-full items-center justify-center text-slate-600 hover:text-accent hover:border-accent/30 hover:scale-105 opacity-0 group-hover/row:opacity-100 transition-all cursor-pointer"
+                        title="السابق"
+                      >
+                        <ChevronLeft className="w-5 h-5 ml-0.5" />
+                      </button>
+
+                      <div id={`scroll-cat-${catName}`} className="flex overflow-x-auto gap-4 sm:gap-6 pb-6 px-4 -mx-4 md:px-2 md:-mx-2 snap-x snap-mandatory scrollbar-none scroll-smooth relative">
+                        {catProds.map((product) => {
+                          const discountPercent = getDiscountPercent(product);
+                          const highlights = getProductHighlights(product);
+                          const visibleColors = product.colors?.slice(0, 4) || [];
+
+                          return (
+                            <div
+                              key={product.id}
+                              onClick={() => setSelectedProduct(product)}
+                              className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200/50 bg-white shadow-sm transition-all duration-500 ease-out hover:-translate-y-2 hover:border-slate-200 hover:shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] flex-shrink-0 w-[200px] xs:w-[220px] md:w-[240px] lg:w-[260px] snap-start relative"
                             >
-                              <Heart className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${wishlist.includes(product.id) ? "fill-rose-500 text-rose-500" : ""}`} />
-                            </button>
+                              {/* Visual product preview box */}
+                              <div className="relative aspect-square overflow-hidden border-b border-slate-50 bg-[#fafafa] p-4 sm:p-5">
+                                {/* Dynamic Spotlight on Hover */}
+                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.9)_0%,transparent_60%)] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none z-0" />
+                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_100%,rgba(14,165,233,0.04)_0%,transparent_50%)] pointer-events-none z-0" />
 
-                            {product.discountPrice && product.discountPrice > 0 ? (
-                              <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[8px] sm:text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-0.5 z-10 animate-pulse">
-                                خصم {Math.round((1 - (product.discountPrice / product.price)) * 100)}%
-                              </span>
-                            ) : product.isPopular && (
-                              <span className="absolute top-2.5 right-2.5 bg-amber-500 text-white text-[8px] sm:text-[9px] font-extrabold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-0.5 z-10">
-                                شائع
-                              </span>
-                            )}
+                                <div className="absolute inset-x-5 bottom-5 h-10 rounded-2xl border border-white bg-white/70 shadow-[0_16px_40px_rgba(15,23,42,0.05)] backdrop-blur-md" />
+                                <div className="absolute bottom-9 left-1/2 h-2 w-24 -translate-x-1/2 rounded-full bg-gradient-to-l from-sky-100 via-white to-emerald-50 opacity-50" />
 
-                            <ProductMockup image={product.image} name={product.name} />
-                          </div>
+                                {/* Add to Wishlist overlay */}
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleWishlist(product.id);
+                                  }}
+                                  className="absolute top-2.5 left-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-500 shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:text-rose-500 cursor-pointer"
+                                  title="المفضلة"
+                                >
+                                  <Heart className={`w-3.5 h-3.5 ${wishlist.includes(product.id) ? "fill-rose-500 text-rose-500" : ""}`} />
+                                </button>
 
-                          {/* Info */}
-                          <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between text-right space-y-2.5">
-                            <div className="space-y-1">
-                              <div className="flex justify-between items-center text-[9px] sm:text-[10px]">
-                                <span className="text-slate-400 font-medium truncate max-w-[70px]" title={product.nameEn}>
-                                  {product.nameEn}
-                                </span>
-                                <div className="flex items-center gap-0.5 text-amber-500">
-                                  <Star className="w-2.5 h-2.5 fill-amber-500" />
-                                  <span className="font-bold">4.9</span>
-                                </div>
-                              </div>
-                              <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 group-hover:text-accent transition-colors duration-200 leading-tight line-clamp-2 min-h-[2rem]">
-                                {product.name}
-                              </h3>
-                            </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedProduct(product);
+                                  }}
+                                  className="absolute bottom-2.5 left-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-700 shadow-sm backdrop-blur-md transition-all hover:scale-105 hover:text-slate-950 cursor-pointer"
+                                  title="شاهد التفاصيل"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
 
-                            <div className="flex items-center justify-between pt-1 border-t border-slate-50">
-                              <div className="flex flex-col text-right">
-                                {product.discountPrice ? (
-                                  <>
-                                    <span className="text-[9px] text-slate-400 line-through font-mono leading-none mb-0.5">
-                                      {product.price.toLocaleString()} د.ع
-                                    </span>
-                                    <span className="font-extrabold text-xs sm:text-sm text-rose-600 font-mono leading-none">
-                                      {product.discountPrice.toLocaleString()} د.ع
-                                    </span>
-                                  </>
-                                ) : (
-                                  <span className="font-extrabold text-xs sm:text-sm text-slate-800 font-mono">
-                                    {product.price.toLocaleString()} د.ع
+                                {discountPercent > 0 ? (
+                                  <span className="absolute top-2.5 right-2.5 z-20 rounded-lg bg-rose-600 px-2 py-1 text-[8px] font-black text-white shadow-sm sm:text-[9px]">
+                                    وفر {discountPercent}%
+                                  </span>
+                                ) : product.isPopular && (
+                                  <span className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2 py-1 text-[8px] font-black text-slate-950 shadow-sm sm:text-[9px]">
+                                    <Sparkles className="h-3 w-3" />
+                                    شائع
                                   </span>
                                 )}
-                              </div>
-                              
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleAddToCart(product);
-                                }}
-                                className="bg-[#1a1a1a] hover:bg-slate-800 text-white text-[10px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                              >
-                                <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                <span className="hidden sm:inline">أضف للسلة</span>
-                              </button>
-                            </div>
-                          </div>
 
-                        </div>
-                      ))}
+                                <div className="relative z-10 flex h-full items-center justify-center">
+                                  <div className="absolute bottom-7 h-8 w-28 rounded-[100%] bg-slate-300/35 blur-xl transition-transform duration-300 group-hover:scale-110" />
+                                  <div className="relative transition-transform duration-500 group-hover:-translate-y-1 group-hover:scale-105">
+                                    <ProductShowroomVisual
+                                      image={product.image}
+                                      name={product.name}
+                                      sizeClass="w-24 aspect-[9/18]"
+                                      imageClassName="max-h-32 max-w-32 rounded-xl"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/85 px-2 py-1 text-[8px] font-black text-slate-700 shadow-sm backdrop-blur-md">
+                                  <BadgeCheck className="h-3 w-3 text-emerald-300" />
+                                  أصلي
+                                </div>
+                              </div>
+
+                              {/* Info */}
+                              <div className="flex flex-1 flex-col justify-between gap-3 p-3 text-right sm:p-4">
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px]">
+                                    <span className="truncate rounded-md bg-slate-100 px-2 py-0.5 font-black text-slate-500" title={product.category}>
+                                      {product.category}
+                                    </span>
+                                    <div className="flex items-center gap-0.5 text-amber-500">
+                                      <Star className="h-3 w-3 fill-amber-500" />
+                                      <span className="font-black text-slate-600">{(product.rating || 5).toFixed(1)}</span>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    {product.nameEn && (
+                                      <span className="block truncate text-[9px] font-bold uppercase tracking-wide text-slate-400" dir="ltr" title={product.nameEn}>
+                                        {product.nameEn}
+                                      </span>
+                                    )}
+                                    <h3 className="mt-1 min-h-[2.25rem] text-xs font-black leading-tight text-slate-900 transition-colors duration-200 group-hover:text-accent sm:text-sm">
+                                      {product.name}
+                                    </h3>
+                                  </div>
+
+                                  <div className="flex flex-wrap gap-1">
+                                    {highlights.slice(0, 2).map((item) => (
+                                      <span key={item} className="rounded-md bg-slate-50 px-2 py-1 text-[9px] font-black text-slate-500">
+                                        {item}
+                                      </span>
+                                    ))}
+                                  </div>
+
+                                  {visibleColors.length > 0 && (
+                                    <div className="flex items-center gap-1.5">
+                                      {visibleColors.map((color, index) => (
+                                        <span
+                                          key={`${color.name}-${index}`}
+                                          className="h-3.5 w-3.5 rounded-full border border-black/10 ring-1 ring-slate-200"
+                                          style={{ backgroundColor: color.hex }}
+                                          title={color.name}
+                                        />
+                                      ))}
+                                      {(product.colors?.length || 0) > visibleColors.length && (
+                                        <span className="text-[9px] font-black text-slate-400">
+                                          +{(product.colors?.length || 0) - visibleColors.length}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="border-t border-slate-100 pt-3">
+                                  <div className="mb-3 flex min-h-9 items-end justify-between gap-2">
+                                    <div className="flex flex-col text-right">
+                                      {product.discountPrice ? (
+                                        <>
+                                          <span className="mb-0.5 font-mono text-[9px] leading-none text-slate-400 line-through">
+                                            {product.price.toLocaleString()} د.ع
+                                          </span>
+                                          <span className="font-mono text-sm font-black leading-none text-rose-600">
+                                            {product.discountPrice.toLocaleString()} د.ع
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <span className="font-mono text-sm font-black text-slate-900">
+                                          {product.price.toLocaleString()} د.ع
+                                        </span>
+                                      )}
+                                    </div>
+                                    {product.isOutOfStock ? (
+                                      <span className="hidden rounded-md bg-rose-50 px-2 py-1 text-[9px] font-black text-rose-600 sm:inline-flex">
+                                        نفذت الكمية
+                                      </span>
+                                    ) : (
+                                      <span className="hidden rounded-md bg-emerald-50 px-2 py-1 text-[9px] font-black text-emerald-600 sm:inline-flex">
+                                        متوفر
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedProduct(product);
+                                      }}
+                                      className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[10px] font-black text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+                                    >
+                                      التفاصيل
+                                    </button>
+                                    {product.isOutOfStock ? (
+                                      <button
+                                        disabled
+                                        className="flex items-center justify-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-[10px] font-black text-slate-400 cursor-not-allowed"
+                                        title="نفذت الكمية"
+                                      >
+                                        <span className="px-1 text-[9px]">نفذ</span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleAddToCart(product);
+                                        }}
+                                        className="flex items-center justify-center gap-1 rounded-xl bg-[#1a1a1a] px-3 py-2 text-[10px] font-black text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                                        title="أضف للسلة"
+                                      >
+                                        <ShoppingBag className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1114,199 +1233,298 @@ export default function Home() {
           )}
         </section>
 
-        {/* 5. Authorized Repair Center section */}
-        <section id="repair" className="bg-[#1a1a1a] text-white rounded-3xl p-6 sm:p-10 lg:p-12 overflow-hidden relative border border-slate-800">
-          {/* Subtle background graphic design */}
-          <div className="absolute -left-12 -bottom-12 w-64 h-64 bg-accent/10 rounded-full blur-3xl pointer-events-none"></div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            
-            {/* Left Column: Wrench Icon / Decorative */}
-            <div className="lg:col-span-4 flex flex-col items-center justify-center order-2 lg:order-1 text-center bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
-              <div className="p-4 bg-accent/20 rounded-2xl text-accent mb-4 animate-pulse">
-                <Wrench className="w-10 h-10" />
-              </div>
-              <h3 className="font-extrabold text-base mb-1">قطع غيار أصلية</h3>
-              <p className="text-xs text-slate-400 max-w-[240px]">
-                نستخدم قطع غيار معتمدة بالكامل لضمان تشغيل هاتفك بأعلى كفاءة وأداء.
-              </p>
-              
-              <div className="flex gap-4 mt-6 w-full border-t border-white/5 pt-4 text-slate-300 text-xs">
-                <div className="flex-1 text-center">
-                  <div className="font-bold text-base text-accent">3 يوم</div>
-                  <span className="text-[10px] text-slate-400">فترة الضمان</span>
-                </div>
-                <div className="w-px bg-white/10"></div>
-                <div className="flex-1 text-center">
-                  <div className="font-bold text-base text-accent">30 دقيقة</div>
-                  <span className="text-[10px] text-slate-400">متوسط وقت الصيانة</span>
-                </div>
-              </div>
-            </div>
+        {/* Flash Sale Countdown Deal */}
+        <FlashSaleBanner />
 
-            {/* Right Column: Information & Call to Action */}
-            <div className="lg:col-span-8 text-right space-y-5 order-1 lg:order-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/5 text-slate-300 border border-white/10 font-bold text-xs rounded-full">
-                <ThumbsUp className="w-3.5 h-3.5 text-accent" />
-                المركز الأول في صيانة الهواتف الذكية بالمنطقة
+        {/* Dynamic Custom Promo Banner */}
+        {siteSettings.promoBanner?.isEnabled && (
+          <section
+            className={`rounded-3xl p-6 sm:p-8 lg:p-10 relative overflow-hidden shadow-xl border flex flex-col md:flex-row items-center justify-between gap-6 transition-all duration-300 ${siteSettings.promoBanner.bgStyle === "glass-blue"
+              ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 text-white border-blue-500/20 shadow-blue-500/20"
+              : siteSettings.promoBanner.bgStyle === "glass-emerald"
+                ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-500 text-white border-emerald-500/20 shadow-emerald-500/20"
+                : siteSettings.promoBanner.bgStyle === "glass-amber"
+                  ? "bg-gradient-to-r from-amber-500 via-orange-600 to-yellow-500 text-white border-amber-500/20 shadow-amber-500/20"
+                  : siteSettings.promoBanner.bgStyle === "glass-dark"
+                    ? "bg-gradient-to-r from-slate-900 via-slate-800 to-slate-950 text-white border-slate-800 shadow-slate-950/40"
+                    : "bg-gradient-to-r from-rose-500 via-pink-600 to-red-500 text-white border-rose-500/20 shadow-rose-500/20" // default glass-rose
+              }`}
+          >
+            {/* Glowing background bubble decorative graphics */}
+            <div className="absolute top-[-50%] right-[-10%] w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="absolute bottom-[-50%] left-[-10%] w-72 h-72 bg-black/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            {/* Right Side: Text info */}
+            <div className="flex-1 text-right space-y-3 z-10 w-full" dir="rtl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 text-white backdrop-blur-md font-bold text-[10px] sm:text-xs rounded-full border border-white/10 animate-bounce">
+                ✨ {siteSettings.promoBanner.badge}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                مركز الصيانة المعتمد <br />
-                <span className="text-accent">تصليح فوري وضمان معتمد</span>
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-tight">
+                {siteSettings.promoBanner.title}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-3xl">
-                نعلم مدى أهمية هاتفك الذكي في حياتك اليومية، لذلك قمنا بتجهيز مركز صيانة متكامل بأحدث أدوات التشخيص والفحص. نقوم باستبدال الشاشات، صيانة البطاريات، منفذ الشحن، وحل جميع مشكلات النظام فوراً مع ضمان معتمد وقطع غيار أصلية.
+              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-3xl">
+                {siteSettings.promoBanner.description}
               </p>
-
-              <div className="flex flex-wrap gap-4 justify-start pt-2">
-                <button
-                  onClick={() => setIsRepairOpen(true)}
-                  className="bg-accent hover:bg-accent-hover text-white font-bold text-sm px-8 py-3.5 rounded-xl transition-all duration-200 shadow-md hover:scale-[1.01] cursor-pointer"
-                >
-                  احجز موعد صيانة الآن
-                </button>
-                <a
-                  href={`tel:${siteSettings.phone.replace(/\s+/g, '')}`}
-                  className="border border-white/20 hover:bg-white/5 text-white font-bold text-sm px-6 py-3.5 rounded-xl transition-all duration-200 text-center flex items-center justify-center gap-2"
-                >
-                  <span>اتصال مباشر بالفني</span>
-                  <span dir="ltr">({siteSettings.phone})</span>
-                </a>
-              </div>
             </div>
 
-          </div>
-        </section>
-
-        {/* 6. Extra Bento: Store Information & About Us */}
-        <section id="about" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1: Work Hours */}
-          <div className="bg-slate-50 border border-card-border p-6 rounded-2xl text-right space-y-3 hover:border-slate-300 transition-colors">
-            <div className="p-2.5 bg-white rounded-xl border border-slate-100 text-slate-700 w-fit">
-              <Clock className="w-5 h-5 text-accent" />
+            {/* Left Side: Call to action button */}
+            <div className="z-10 w-full md:w-auto flex justify-start md:justify-end">
+              <a
+                href={siteSettings.promoBanner.buttonLink === "#repair" ? "/repair" : siteSettings.promoBanner.buttonLink}
+                className="w-full md:w-auto text-center bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-8 py-4 rounded-2xl shadow-lg hover:bg-slate-100 active:scale-[0.99] transition-all duration-200 uppercase tracking-wide block hover:scale-[1.02]"
+              >
+                {siteSettings.promoBanner.buttonText}
+              </a>
             </div>
-            <h3 className="font-extrabold text-base text-[#1a1a1a]">ساعات العمل</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              نحن جاهزون لخدمتكم طوال أيام الأسبوع: <br />
-              <strong></strong> من 3:00 مساءً حتى 12:00 مساءً. <br />
-              <strong>الجمعة</strong>: من 3:00 مساءً حتى 12:00 مساءً.
-            </p>
-          </div>
+          </section>
+        )}
 
-          {/* Card 2: Location */}
-          <div className="bg-slate-50 border border-card-border p-6 rounded-2xl text-right space-y-3 hover:border-slate-300 transition-colors">
-            <div className="p-2.5 bg-white rounded-xl border border-slate-100 text-slate-700 w-fit">
-              <MapPin className="w-5 h-5 text-accent" />
-            </div>
-            <h3 className="font-extrabold text-base text-[#1a1a1a]">موقع المعرض</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              العراق، الناصرية، الصالحية، شارع التقاعد. <br />
-            </p>
-          </div>
-
-          {/* Card 3: Support */}
-          <div className="bg-slate-50 border border-card-border p-6 rounded-2xl text-right space-y-3 hover:border-slate-300 transition-colors">
-            <div className="p-2.5 bg-white rounded-xl border border-slate-100 text-slate-700 w-fit">
-              <Phone className="w-5 h-5 text-accent" />
-            </div>
-            <h3 className="font-extrabold text-base text-[#1a1a1a]">الاتصال المباشر</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              للاستفسارات والطلبات الخاصة: <br />
-              رقم الهاتف: <strong dir="ltr" className="inline-block text-left">{siteSettings.phone}</strong> <br />
-              البريد الإلكتروني: <strong>{siteSettings.email}</strong>
-            </p>
-          </div>
-        </section>
+        <RepairPortalBanner />
 
       </main>
 
-      {/* Footer */}
-      <footer id="contact" className="bg-slate-50 border-t border-card-border py-12 mt-12 text-right">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            
-            {/* Column 1: Brand */}
-            <div className="space-y-4">
-              <div>
-                <span className="block text-lg font-extrabold text-[#1a1a1a]">مركز الروان</span>
-                <span className="block text-xs font-bold text-slate-400 uppercase font-mono">Raw an Center</span>
+      {/* Premium Apple-Style Footer */}
+      <footer id="contact" className="relative mt-12 text-right overflow-hidden">
+        {/* Gradient divider */}
+        <div className="footer-gradient-divider w-full" />
+
+        {/* Decorative background */}
+        <div className="relative bg-[#fafafa]">
+          {/* Subtle dot grid pattern */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(148,163,184,0.08)_1px,transparent_0)] bg-[length:24px_24px] pointer-events-none" />
+          {/* Ambient glow orbs */}
+          <div className="absolute top-0 right-[15%] w-72 h-72 bg-sky-100/20 rounded-full blur-[100px] pointer-events-none" />
+          <div className="absolute bottom-0 left-[10%] w-64 h-64 bg-emerald-100/15 rounded-full blur-[80px] pointer-events-none" />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+
+            {/* Main footer grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
+
+              {/* Column 1: Brand — spans 4 cols */}
+              <div className="md:col-span-4 space-y-5">
+                <div className="flex items-center gap-4 sm:gap-5">
+                  {siteSettings?.logo?.url ? (
+                    <>
+                      <img src={siteSettings.logo.url} alt="Logo" className="h-24 sm:h-28 w-auto object-contain drop-shadow-sm" />
+                      <span className="text-2xl sm:text-3xl font-black text-[#1a1a1a] tracking-tight uppercase">
+
+                      </span>
+                    </>
+                  ) : (
+                    <div>
+                      <span className="block text-2xl sm:text-3xl font-black text-[#1a1a1a] tracking-tight">
+                        مركز الروان
+                      </span>
+                      <span className="block text-sm font-bold text-slate-400 uppercase font-mono tracking-widest mt-1">
+                        Al-Rwan Center
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-[13px] text-slate-500 leading-relaxed max-w-sm">
+                  مركز الروان المعتمد لبيع وشراء الهواتف الذكية وحافظاتها الأنيقة والعصرية، والمركز المعتمد الأسرع في الصيانة بالمنطقة.
+                </p>
+
+                {/* Social Icons Row */}
+                <div className="flex items-center gap-2.5 pt-1">
+                  {siteSettings.socials.map((social, index) => {
+                    // Map platform to SVG icon and hover color
+                    const getSocialIcon = (platform: string) => {
+                      const p = platform.toLowerCase();
+                      if (p.includes("facebook") || p.includes("فيسبوك")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>
+                      );
+                      if (p.includes("instagram") || p.includes("إنستغرام") || p.includes("انستغرام") || p.includes("انستقرام")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" /></svg>
+                      );
+                      if (p.includes("whatsapp") || p.includes("واتساب") || p.includes("واتس")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
+                      );
+                      if (p.includes("tiktok") || p.includes("تيكتوك") || p.includes("تيك توك")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" /></svg>
+                      );
+                      if (p.includes("snapchat") || p.includes("سناب") || p.includes("سناب شات")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 01.083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12.017 24c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001 12.017.001z" /></svg>
+                      );
+                      if (p.includes("telegram") || p.includes("تليغرام") || p.includes("تلغرام") || p.includes("تيليجرام")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.479.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" /></svg>
+                      );
+                      if (p.includes("twitter") || p.includes("تويتر") || p === "x") return (
+                        <svg className="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+                      );
+                      if (p.includes("youtube") || p.includes("يوتيوب")) return (
+                        <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
+                      );
+                      // Default: globe icon
+                      return <Globe className="w-[16px] h-[16px]" />;
+                    };
+
+                    const getHoverColor = (platform: string) => {
+                      const p = platform.toLowerCase();
+                      if (p.includes("facebook") || p.includes("فيسبوك")) return "hover:text-[#1877F2] hover:border-[#1877F2]/30 hover:bg-blue-50/50";
+                      if (p.includes("instagram") || p.includes("إنستغرام") || p.includes("انستغرام") || p.includes("انستقرام")) return "hover:text-[#E4405F] hover:border-[#E4405F]/30 hover:bg-pink-50/50";
+                      if (p.includes("whatsapp") || p.includes("واتساب") || p.includes("واتس")) return "hover:text-[#25D366] hover:border-[#25D366]/30 hover:bg-emerald-50/50";
+                      if (p.includes("tiktok") || p.includes("تيكتوك")) return "hover:text-[#000000] hover:border-[#000]/20 hover:bg-slate-50";
+                      if (p.includes("snapchat") || p.includes("سناب")) return "hover:text-[#FFFC00] hover:border-[#FFFC00]/40 hover:bg-yellow-50/50";
+                      if (p.includes("telegram") || p.includes("تليغرام") || p.includes("تلغرام") || p.includes("تيليجرام")) return "hover:text-[#0088CC] hover:border-[#0088CC]/30 hover:bg-sky-50/50";
+                      if (p.includes("twitter") || p.includes("تويتر") || p === "x") return "hover:text-[#000000] hover:border-[#000]/20 hover:bg-slate-50";
+                      if (p.includes("youtube") || p.includes("يوتيوب")) return "hover:text-[#FF0000] hover:border-[#FF0000]/30 hover:bg-red-50/50";
+                      return "hover:text-accent hover:border-accent/30";
+                    };
+
+                    return (
+                      <a
+                        key={index}
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`social-icon-glow flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200/80 bg-white text-slate-400 shadow-sm ${getHoverColor(social.platform || social.name)}`}
+                        title={social.name}
+                      >
+                        {getSocialIcon(social.platform || social.name)}
+                      </a>
+                    );
+                  })}
+                </div>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                مركز الروان المعتمد لشراء الهواتف الذكية وحافظاتها الفاخرة، والمركز المعتمد الأسرع في الصيانة بالمنطقة.
-              </p>
-            </div>
 
-            {/* Column 2: Quick links */}
-            <div className="space-y-4">
-              <h4 className="font-extrabold text-sm text-[#1a1a1a]">روابط سريعة</h4>
-              <ul className="text-xs text-slate-500 space-y-2.5">
-                <li><a href="#" className="hover:text-accent">الرئيسية</a></li>
-                <li><a href="#categories" className="hover:text-accent">الأقسام الرئيسية</a></li>
-                <li><a href="#products" className="hover:text-accent">المنتجات المميزة</a></li>
-                <li><a href="#repair" className="hover:text-accent">خدمة الصيانة المعتمدة</a></li>
-              </ul>
-            </div>
-
-            {/* Column 3: Policy */}
-            <div className="space-y-4">
-              <h4 className="font-extrabold text-sm text-[#1a1a1a]">السياسات والضمان</h4>
-              <ul className="text-xs text-slate-500 space-y-2.5">
-                <li><Link href="/policies/return" className="hover:text-accent">سياسة الاسترجاع والتبديل</Link></li>
-                <li><Link href="/policies/warranty" className="hover:text-accent">تفاصيل ضمان الأجهزة والقطع</Link></li>
-                <li><Link href="/policies/repair-terms" className="hover:text-accent">شروط حجز موعد الصيانة</Link></li>
-                <li><Link href="/policies/shipping" className="hover:text-accent">خدمة التوصيل والشحن</Link></li>
-              </ul>
-            </div>
-
-            {/* Column 4: Newsletter */}
-            <div className="space-y-4">
-              <h4 className="font-extrabold text-sm text-[#1a1a1a]">النشرة البريدية</h4>
-              <p className="text-xs text-slate-500">اشترك معنا ليصلك جديد الهواتف وتخفيضات الإكسسوارات الأسبوعية.</p>
-              <div className="flex">
-                <input
-                  type="email"
-                  placeholder="بريدك الإلكتروني..."
-                  className="text-xs bg-white border border-slate-200 rounded-r-xl py-2 px-3 focus:outline-none focus:border-accent w-full text-right"
-                />
-                <button className="bg-[#1a1a1a] hover:bg-slate-800 text-white px-4 rounded-l-xl text-xs font-bold transition-colors cursor-pointer">
-                  اشترك
-                </button>
+              {/* Column 2: Quick links — spans 2 cols */}
+              <div className="md:col-span-2 space-y-4">
+                <h4 className="font-black text-sm text-[#1a1a1a] flex items-center gap-2">
+                  <span className="w-1 h-4 bg-accent rounded-full" />
+                  روابط سريعة
+                </h4>
+                <ul className="text-[13px] text-slate-500 space-y-3">
+                  <li><a href="#" className="hover:text-accent transition-colors duration-200 hover:translate-x-[-2px] inline-block">الرئيسية</a></li>
+                  <li><a href="#categories" className="hover:text-accent transition-colors duration-200 hover:translate-x-[-2px] inline-block">الأقسام الرئيسية</a></li>
+                  <li><a href="#products" className="hover:text-accent transition-colors duration-200 hover:translate-x-[-2px] inline-block">المنتجات المميزة</a></li>
+                  <li><Link href="/repair" className="hover:text-accent transition-colors duration-200 hover:translate-x-[-2px] inline-block">خدمة الصيانة المعتمدة</Link></li>
+                </ul>
               </div>
+
+              {/* Column 3: Policy — spans 2 cols */}
+              <div className="md:col-span-2 space-y-4">
+                <h4 className="font-black text-sm text-[#1a1a1a] flex items-center gap-2">
+                  <span className="w-1 h-4 bg-emerald-400 rounded-full" />
+                  السياسات والضمان
+                </h4>
+                <ul className="text-[13px] text-slate-500 space-y-3">
+                  <li><Link href="/policies/return" className="hover:text-accent transition-colors duration-200">سياسة الاسترجاع</Link></li>
+                  <li><Link href="/policies/warranty" className="hover:text-accent transition-colors duration-200">ضمان الأجهزة والقطع</Link></li>
+                  <li><Link href="/policies/repair-terms" className="hover:text-accent transition-colors duration-200">شروط موعد الصيانة</Link></li>
+                  <li><Link href="/policies/shipping" className="hover:text-accent transition-colors duration-200">خدمة التوصيل والشحن</Link></li>
+                </ul>
+              </div>
+
+              {/* Column 4: Premium Showroom Location Card — spans 4 cols */}
+              <div className="md:col-span-4 space-y-4">
+                <h4 className="font-black text-sm text-[#1a1a1a] flex items-center gap-2">
+                </h4>
+                <div className="rounded-[20px] border border-slate-200/80 bg-white p-5 shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-4">
+                  <div className="flex items-start gap-3 justify-start">
+                    <div className="p-2.5 bg-gradient-to-br from-sky-50 to-sky-100/50 text-accent rounded-xl flex-shrink-0 mt-0.5 shadow-sm">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[13px] font-black text-slate-900">مركز الروان - الصالحية</span>
+                      <span className="block text-[12px] text-slate-500 mt-1 leading-relaxed">
+                        العراق، الناصرية، الصالحية، شارع التقاعد، قرب دائرة التقاعد.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-px bg-gradient-to-l from-transparent via-slate-200 to-transparent" />
+
+                  <div className="flex items-start gap-3 justify-start">
+                    <div className="p-2.5 bg-gradient-to-br from-emerald-50 to-emerald-100/50 text-emerald-500 rounded-xl flex-shrink-0 mt-0.5 shadow-sm">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[13px] font-black text-slate-900">ساعات الاستقبال</span>
+                      <span className="block text-[12px] text-slate-500 mt-1">
+                        يومياً: 3:00 م - 12:00 م
+                      </span>
+                    </div>
+                  </div>
+
+                  <a
+                    href="https://maps.app.goo.gl/eaSEpATVXLuQzidh7?g_st=ic"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a1a1a] py-3 text-[12px] font-black text-white shadow-md transition-all hover:bg-slate-800 hover:shadow-lg active:scale-[0.99] text-center"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    <span>الاتجاهات في خرائط Google</span>
+                  </a>
+                </div>
+              </div>
+
             </div>
 
-          </div>
+            {/* Bottom bar */}
+            <div className="mt-12 pt-8 relative">
+              {/* Gradient line separator */}
+              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-l from-transparent via-slate-300/50 to-transparent" />
 
-          <div className="border-t border-slate-200 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between text-center gap-4 text-xs text-slate-400">
-            <div>
-              &copy; {new Date().getFullYear()} مركز الروان (Raw an Center). جميع الحقوق محفوظة.
-            </div>
-            <div className="flex gap-4">
-              {siteSettings.socials.map((social, index) => (
+              <div className="flex flex-col lg:flex-row items-center justify-between text-center gap-4">
+                <div className="text-[12px] text-slate-400 font-medium">
+                  &copy; {new Date().getFullYear()} مركز الروان (Al-Rwan Center). جميع الحقوق محفوظة.
+                </div>
+
+                {/* Developer Info */}
                 <a
-                  key={index}
-                  href={social.url}
+                  href="https://med-pc.vercel.app/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#1a1a1a] transition-colors"
+                  className="flex items-center gap-2 group transition-all hover:scale-105"
+                  title="مطور الموقع Mohammed.N"
                 >
-                  {social.name}
+                  <span className="text-[11px] text-slate-400 group-hover:text-accent transition-colors font-medium">
+                    تطوير وتصميم
+                  </span>
+                  <div className="w-7 h-7 rounded-lg overflow-hidden bg-slate-200/50 flex items-center justify-center text-slate-500 group-hover:ring-2 ring-accent transition-all">
+                    {/* 
+                      أضف الشعار الخاص بك في مجلد public 
+                      باسم developer-logo.png
+                      وإذا كان الامتداد يختلف قم بتغييره أدناه
+                    */}
+                    <img
+                      src="/developer-logo.png"
+                      alt="Mohammed.N Logo"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        // في حال لم يتم وضع الشعار بعد، نعرض أيقونة افتراضية
+                        e.currentTarget.style.display = 'none';
+                        e.currentTarget.parentElement?.classList.add('p-1.5');
+                        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                        svg.setAttribute('viewBox', '0 0 24 24');
+                        svg.setAttribute('fill', 'none');
+                        svg.setAttribute('stroke', 'currentColor');
+                        svg.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />';
+                        e.currentTarget.parentElement?.appendChild(svg);
+                      }}
+                    />
+                  </div>
+                  <span className="text-[12px] font-bold text-slate-500 group-hover:text-accent transition-colors">
+                    Mohammed.N
+                  </span>
                 </a>
-              ))}
+
+                <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="font-bold">المتجر متاح الآن</span>
+                  </span>
+                  <span className="text-slate-300">•</span>
+                  <span className="font-bold">توصيل لجميع المحافظات</span>
+                </div>
+              </div>
             </div>
+
           </div>
         </div>
       </footer>
-
-      {/* 7. Mobile-Only Sticky Floating Bottom Button */}
-      <div className="fixed bottom-4 left-4 right-4 md:hidden z-40">
-        <button
-          onClick={() => setIsRepairOpen(true)}
-          className="w-full bg-[#38BDF8] hover:bg-[#0ea5e9] text-white text-center py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 shadow-lg hover:scale-[1.01] transition-transform duration-200 cursor-pointer"
-        >
-          <Wrench className="w-4.5 h-4.5" />
-          <span>احجز موعد صيانة</span>
-        </button>
-      </div>
 
       {/* Cart Drawer */}
       <CartDrawer
@@ -1317,6 +1535,13 @@ export default function Home() {
         onRemoveItem={handleRemoveItem}
         onCheckout={handleCheckout}
         shippingFee={siteSettings.shippingFee}
+        appliedCoupon={appliedCoupon}
+        couponDiscount={couponDiscount}
+        onApplyCoupon={(code) => {
+          const subtotal = cartItems.reduce((acc, curr) => acc + (curr.product.discountPrice || curr.product.price) * curr.quantity, 0);
+          return applyCoupon(code, "store", subtotal);
+        }}
+        onClearCoupon={clearAppliedCoupon}
       />
 
       {/* Wishlist Drawer */}
@@ -1341,21 +1566,48 @@ export default function Home() {
         cartItems={cartItems}
         onSubmit={handleCheckoutSubmit}
         shippingFee={siteSettings.shippingFee}
+        appliedCoupon={appliedCoupon}
+        couponDiscount={couponDiscount}
       />
 
-      {/* Product Detail Modal */}
+      {/* Product Focus Modal */}
       {selectedProduct && (
-        <ProductDetailModal
+        <ProductFocusModal
+          key={selectedProduct.id}
           product={selectedProduct}
           isOpen={!!selectedProduct}
           onClose={() => setSelectedProduct(null)}
-          onAddToCart={(prod) => {
-            handleAddToCart(prod);
+          onAddToCart={(prod, color, port) => {
+            handleAddToCart(prod, color, port);
           }}
-          allProducts={products}
-          onSelectProduct={(prod) => setSelectedProduct(prod)}
         />
       )}
+
+      {/* Promotional Pop-up Modal */}
+      <PromoPopUp />
+
+      {/* Splash Loading Screen */}
+      <SplashLoader />
+
+      {/* Back to Top Button */}
+      <BackToTop />
+
+      {/* Premium Floating WhatsApp Button */}
+      <a
+        href={`https://wa.me/${siteSettings?.phone ? siteSettings.phone.replace(/[^\d+]/g, '') : ''}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-6 right-6 z-50 hidden md:flex items-center justify-center w-14 h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-full shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95 group cursor-pointer"
+        aria-label="تواصل معنا عبر واتساب"
+        title="تواصل معنا مباشرة عبر واتساب"
+      >
+        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping -z-10 group-hover:animate-none"></span>
+        <MessageCircle className="w-7 h-7" />
+        <span className="absolute right-16 scale-0 bg-[#1a1a1a] text-white text-[10px] font-bold py-2 px-3.5 rounded-xl whitespace-nowrap shadow-md transition-all duration-200 origin-right group-hover:scale-100 opacity-0 group-hover:opacity-100 flex items-center gap-1">
+          <span>تواصل معنا مباشرة عبر واتساب</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+        </span>
+      </a>
 
     </div>
   );
